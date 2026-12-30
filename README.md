@@ -93,7 +93,7 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 
 下面这些默认路径都以 `$DSH_HOME` 为根；**Windows 普通用户视角**下，`$DSH_HOME` 默认是 `%USERPROFILE%\.dsh`（例如 `C:\Users\你的用户名\.dsh`，是隐藏文件夹），macOS / Linux 下是 `~/.dsh`。所以不配置任何路径时，文件实际会生成在：
 
-- 状态目录：`%USERPROFILE%\.dsh\qq-bridge\`，日志在 `%USERPROFILE%\.dsh\qq-bridge\logs\`
+- 状态目录：`%USERPROFILE%\.dsh\dsh-qq\`，日志在 `%USERPROFILE%\.dsh\dsh-qq\logs\`
 - 聊天工作区：`%USERPROFILE%\.dsh\qq-hosts\<人设>\<private 或 group>-<QQ号>\`，例如 `%USERPROFILE%\.dsh\qq-hosts\fish\private-10001\`
 - 表情目录：`%USERPROFILE%\.dsh\qq-stickers\`（内含 `emojis\` 与 `inbox\`）
 - 人设目录：`%USERPROFILE%\.dsh\personas\<人设>\`（不会自动创建；自定义人设时手动建 `instruction\behavior.txt`）
@@ -103,7 +103,7 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 按下面的顺序处理即可：
 
 1. **配置 OneBot**：编辑插件配置（或创建 `stateDir/config.json`），至少填写 `onebot` 连接信息和 `access.owners` / `access.groups` 白名单；否则插件不会响应任何聊天。修改配置文件后会在几秒内自动重载。
-2. **状态目录**：默认是 `$DSH_HOME/qq-bridge`（可用 `stateDir` 覆盖），首次启动会自动创建，日志位于 `stateDir/logs/`。
+2. **状态目录**：默认是 `$DSH_HOME/dsh-qq`（可用 `stateDir` 覆盖），首次启动会自动创建，日志位于 `stateDir/logs/`。
 3. **聊天工作区**：默认是 `$DSH_HOME/qq-hosts/<人设>/<类型>-<QQ号>/`（可用 `workspaceRoot` 覆盖）。第一条消息到来时会自动创建，并写入一份 `AGENTS.md` 说明；不需要自己准备文件夹。`notes.md` 也不用预先创建——让助手记东西时会自己写入，Markdown 或纯文本内容都行。
 4. **人设目录**：默认是 `$DSH_HOME/personas/<人设>/`（可用 `personasRoot` 覆盖）。首次使用没有这个目录是正常的，插件不会替你生成人设；没有时使用宿主默认人设。要自定义人设时，创建 `personas/<人设>/instruction/behavior.txt` 写人设正文（支持 `{{master}}`、`{{masterName}}`、`{{self}}` 占位符），可选创建 `persona.json` 配置技能；目录名要与 `config.json` 的 `persona` 一致。
 5. **表情目录**：默认是 `$DSH_HOME/qq-stickers/`（可用 `stickers.dir` 覆盖），启动时会自动创建 `emojis/`（收藏表情）和 `inbox/`（收到的未打标图片）。
@@ -136,7 +136,7 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 
 ### 状态目录
 
-每个部署实例的状态放在 `stateDir` 中，其中包含 `config.json`、收件目录、消息缓冲状态和随机唤醒状态。默认路径是 `$DSH_HOME/qq-bridge`；也可以通过插件配置的 `stateDir` 或环境变量 `DSH_QQ_STATE_DIR` 指定。状态目录已写入 `.gitignore`。
+每个部署实例的状态放在 `stateDir` 中，其中包含 `config.json`、收件目录、消息缓冲状态和随机唤醒状态。默认路径是 `$DSH_HOME/dsh-qq`；也可以通过插件配置的 `stateDir` 或环境变量 `DSH_QQ_STATE_DIR` 指定。状态目录已写入 `.gitignore`。
 
 ## 配置
 

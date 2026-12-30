@@ -17,7 +17,7 @@ import { WakeScheduler } from './lib/schedule.mjs'
 import { RandomWakeScheduler, isSilentReply } from './lib/random-wake.mjs'
 
 const DSH_HOME = process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
-const DEFAULT_STATE_DIR = process.env.DSH_QQ_STATE_DIR || path.join(DSH_HOME, 'qq-bridge')
+const DEFAULT_STATE_DIR = process.env.DSH_QQ_STATE_DIR || path.join(DSH_HOME, 'dsh-qq')
 const DEFAULT_STICKER_DIR = process.env.DSH_QQ_STICKER_DIR || path.join(DSH_HOME, 'qq-stickers')
 
 export const name = 'dsh-qq'

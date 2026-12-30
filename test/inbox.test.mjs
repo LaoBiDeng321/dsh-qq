@@ -17,15 +17,15 @@ test('收到文件：[文件，类型，带后缀文件名，路径]', () => {
 
     const seg = { type: 'file', data: { name: '示例文件.txt', file_size: 4286 } }
     assert.equal(segmentText(seg, 10002), '[文件，类型未知，示例文件.txt]')
-    const paths = new Map([[seg, { path: '/data/qq-bridge/files/private-10001/示例文件.txt', name: '示例文件.txt', type: '文本' }]])
-    assert.equal(segmentText(seg, 10002, null, null, paths), '[文件，文本，示例文件.txt，/data/qq-bridge/files/private-10001/示例文件.txt]')
+    const paths = new Map([[seg, { path: '/data/dsh-qq/files/private-10001/示例文件.txt', name: '示例文件.txt', type: '文本' }]])
+    assert.equal(segmentText(seg, 10002, null, null, paths), '[文件，文本，示例文件.txt，/data/dsh-qq/files/private-10001/示例文件.txt]')
     assert.equal(renderMessage([seg], 10002, [], null, null, paths), segmentText(seg, 10002, null, null, paths))
     const apk = { type: 'file', data: { name: 'example.apk.1', file_size: 22577519 } }
-    const apkPaths = new Map([[apk, { path: '/data/qq-bridge/files/private-10001/example.apk.1', name: 'example.apk.1', type: 'APK 安装包（ZIP 容器）' }]])
-    assert.equal(renderMessage([apk], 10002, [], null, null, apkPaths), '[文件，APK 安装包（ZIP 容器），example.apk.1，/data/qq-bridge/files/private-10001/example.apk.1]')
+    const apkPaths = new Map([[apk, { path: '/data/dsh-qq/files/private-10001/example.apk.1', name: 'example.apk.1', type: 'APK 安装包（ZIP 容器）' }]])
+    assert.equal(renderMessage([apk], 10002, [], null, null, apkPaths), '[文件，APK 安装包（ZIP 容器），example.apk.1，/data/dsh-qq/files/private-10001/example.apk.1]')
     const fake = { type: 'file', data: { name: '伪装成图.png' } }
-    const fakePaths = new Map([[fake, { path: '/data/qq-bridge/files/private-10001/伪装成图.png', name: '伪装成图.png', type: 'ZIP 压缩包' }]])
-    assert.equal(segmentText(fake, 10002, null, null, fakePaths), '[文件，ZIP 压缩包，伪装成图.png，/data/qq-bridge/files/private-10001/伪装成图.png]')
+    const fakePaths = new Map([[fake, { path: '/data/dsh-qq/files/private-10001/伪装成图.png', name: '伪装成图.png', type: 'ZIP 压缩包' }]])
+    assert.equal(segmentText(fake, 10002, null, null, fakePaths), '[文件，ZIP 压缩包，伪装成图.png，/data/dsh-qq/files/private-10001/伪装成图.png]')
 })
 
 test('文件类型以文件头为准：后缀伪装会被识破', async () => {
