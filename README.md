@@ -88,7 +88,18 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 
 ## 初次使用
 
-第一次安装时，本机通常还没有状态目录、工作区和人设目录，这些都不用提前手动建。按下面的顺序处理即可：
+第一次安装时，本机通常还没有状态目录、工作区和人设目录。
+
+下面这些默认路径都以 `$DSH_HOME` 为根；**Windows 普通用户视角**下，`$DSH_HOME` 默认是 `%USERPROFILE%\.dsh`（例如 `C:\Users\你的用户名\.dsh`，是隐藏文件夹），macOS / Linux 下是 `~/.dsh`。所以不配置任何路径时，文件实际会生成在：
+
+- 状态目录：`%USERPROFILE%\.dsh\qq-bridge\`，日志在 `%USERPROFILE%\.dsh\qq-bridge\logs\`
+- 聊天工作区：`%USERPROFILE%\.dsh\qq-hosts\<人设>\<private 或 group>-<QQ号>\`，例如 `%USERPROFILE%\.dsh\qq-hosts\fish\private-10001\`
+- 表情目录：`%USERPROFILE%\.dsh\qq-stickers\`（内含 `emojis\` 与 `inbox\`）
+- 人设目录：`%USERPROFILE%\.dsh\personas\<人设>\`（不会自动创建；自定义人设时手动建 `instruction\behavior.txt`）
+
+如果设置了 `DSH_HOME` 环境变量，或者配置了 `stateDir` / `workspaceRoot` / `personasRoot` / `stickers.dir`，则以对应配置的路径为准。创建时机：状态目录（含 `logs\`）和表情目录在插件启动时创建；聊天工作区在第一次收到该聊天的消息时创建；人设目录和 `notes.md` 不会自动创建。
+
+按下面的顺序处理即可：
 
 1. **配置 OneBot**：编辑插件配置（或创建 `stateDir/config.json`），至少填写 `onebot` 连接信息和 `access.owners` / `access.groups` 白名单；否则插件不会响应任何聊天。修改配置文件后会在几秒内自动重载。
 2. **状态目录**：默认是 `$DSH_HOME/qq-bridge`（可用 `stateDir` 覆盖），首次启动会自动创建，日志位于 `stateDir/logs/`。
