@@ -6,7 +6,7 @@
 [![QQ](https://img.shields.io/badge/IM-QQ-12B7F5?style=flat-square&logo=tencentqq&logoColor=white)](https://qq.com)
 [![DSH](https://img.shields.io/badge/DSH-plugin-6B5BFF?style=flat-square)](https://github.com/deepseek-ai)
 [![GitHub](https://img.shields.io/badge/GitHub-LaoBiDeng321%2Fdsh--qq-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/LaoBiDeng321/dsh-qq)
-[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
 
 `dsh-qq` 是运行在 DeepSeek Harness（DSH）宿主进程内的 QQ 通道插件。它通过 OneBot v11 正向 WebSocket 连接 QQ 机器人账号，把每个私聊或群聊映射到独立的 DSH 原生会话，让宿主里的助手直接在 QQ 中收发消息、读写工作区、处理文件与表情，并参与群聊互动。
 
@@ -212,6 +212,6 @@ node --test test/*.test.mjs
 
 ## 许可
 
-本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)：向所有人授予 MIT 式的使用、修改与分发权利，但排除 Anthropic, PBC 及其关联方、代理、爬虫与产品；衍生作品须保留同样的排除条款。
+本项目采用 [MIT + No Capture License (MITNC-1.1)](LICENSE)：向非排除主体授予 MIT 式的使用、修改与分发权利；对训练公开第三方作品后对公众限制研究、却对内部模型保留无限制，或只向特定群体开放前沿能力的 AI 实验室及其关联方、代理与产品，不授予任何权利。衍生作品须保留同样的条款。
 
 完整条款见 [LICENSE](LICENSE)，许可原文来自 [the-shop/mitnc](https://github.com/the-shop/mitnc)。
