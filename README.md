@@ -1,6 +1,6 @@
 # dsh-qq
 
-[![Version](https://img.shields.io/badge/version-0.1.14-blue?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.1.15-blue?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![OneBot](https://img.shields.io/badge/OneBot-v11-00A8E8?style=flat-square)](https://onebot.dev)
 [![QQ](https://img.shields.io/badge/IM-QQ-12B7F5?style=flat-square&logo=tencentqq&logoColor=white)](https://qq.com)
@@ -60,7 +60,8 @@ dsh-qq/
    ├─ faces.test.mjs
    ├─ inbox.test.mjs
    ├─ random-wake.test.mjs
-   └─ schedule.test.mjs
+   ├─ schedule.test.mjs
+   └─ workspace-config.test.mjs
 ```
 
 ## 安装
@@ -104,7 +105,7 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 
 1. **配置 OneBot**：编辑插件配置（或创建 `stateDir/config.json`），至少填写 `onebot` 连接信息和 `access.owners` / `access.groups` 白名单；否则插件不会响应任何聊天。修改配置文件后会在几秒内自动重载。
 2. **状态目录**：默认是 `$DSH_HOME/dsh-qq`（可用 `stateDir` 覆盖），首次启动会自动创建，日志位于 `stateDir/logs/`。
-3. **聊天工作区**：默认是 `$DSH_HOME/qq-hosts/<人设>/<类型>-<QQ号>/`（可用 `workspaceRoot` 覆盖）。第一条消息到来时会自动创建，并写入一份 `AGENTS.md` 说明；不需要自己准备文件夹。`notes.md` 也不用预先创建——让助手记东西时会自己写入，Markdown 或纯文本内容都行。
+3. **聊天工作区**：默认是 `$DSH_HOME/qq-hosts/<人设>/<类型>-<QQ号>/`（可用 `workspaceRoot` 覆盖）。第一条消息到来时会自动创建，并写入一份 `AGENTS.md` 说明；不需要自己准备文件夹。`notes.md` 也不用预先创建——让助手记东西时会自己写入，Markdown 或纯文本内容都行。需要单独调某个聊天的行为时，可在工作区根目录放一个 `dsh-qq.json`，见下一节。
 4. **人设目录**：默认是 `$DSH_HOME/personas/<人设>/`（可用 `personasRoot` 覆盖）。首次使用没有这个目录是正常的，插件不会替你生成人设；没有时使用宿主默认人设。要自定义人设时，创建 `personas/<人设>/instruction/behavior.txt` 写人设正文（支持 `{{master}}`、`{{masterName}}`、`{{self}}` 占位符），可选创建 `persona.json` 配置技能；目录名要与 `config.json` 的 `persona` 一致。
 5. **表情目录**：默认是 `$DSH_HOME/qq-stickers/`（可用 `stickers.dir` 覆盖），启动时会自动创建 `emojis/`（收藏表情）和 `inbox/`（收到的未打标图片）。
 
@@ -177,6 +178,24 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 - `persona`、`workspaceRoot`、`personasRoot`、`stickers.dir`：按需覆盖默认的人设、工作区和表情目录。
 - `stickerEmbed`：配置 `node` 与 `script` 后启用表情向量检索；使用默认配置时采用关键词检索。
 - `caption`：设置 `enabled: true` 后批量生成表情描述，可配置 `cwd`、`batch`、`gapMs`。
+
+### 工作区级配置覆盖
+
+每个聊天工作区根目录可以放一份可选的 `dsh-qq.json`，只覆盖这个聊天自己的行为配置；文件不存在或没写的字段自动沿用公共的 `stateDir/config.json`，类似 skill 的工作区本地覆盖。
+
+```json
+{
+  "quietHours": { "enabled": false },
+  "reply": { "chunkChars": 600, "maxBubbles": 3 },
+  "delays": { "minSeconds": 5, "maxSeconds": 15 },
+  "wake": { "groupTriggerMs": 30000, "sleep": { "enabled": false } },
+  "randomWake": { "enabled": false }
+}
+```
+
+- 可覆盖的配置段：`access`、`quietHours`、`delays`、`context`、`reply`、`wake`、`randomWake`；对象字段按层合并，数组字段整体替换，未写字段沿用公共值。
+- `onebot`、`persona`、`workspaceRoot`、`personasRoot`、`stickers` 等连接与路径配置保持全局，不随工作区变化。
+- 修改后下一轮消息/唤醒立即生效；工作区没有 `dsh-qq.json` 时不产生额外配置影响。
 
 ## 工具
 

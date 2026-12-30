@@ -3,7 +3,7 @@ import os from 'node:os'
 import { ChatBridge } from './lib/chat.mjs'
 import { MessageBuffer, formatLine } from './lib/buffer.mjs'
 import { Captioner } from './lib/caption.mjs'
-import { loadKnobs, watchKnobs } from './lib/knobs.mjs'
+import { loadKnobs, loadWorkspaceKnobs, watchKnobs } from './lib/knobs.mjs'
 import { describe, log, setLogDir } from './lib/log.mjs'
 import { OneBot } from './lib/onebot.mjs'
 import { Stickers, toBase64File } from './lib/stickers.mjs'
@@ -222,7 +222,8 @@ export function apply(ctx, config = {}) {
     /** 发一张本地图片；有配文就先发字再发图。 */
     const sendImage = async (ref, file, text = '') => {
         try {
-            if (String(text) !== '') await bot.send(ref, toPlainText(text))
+            const localKnobs = knobsFor(ref)
+            if (String(text) !== '') await bot.send(ref, localKnobs.reply?.plainMarkdown === false ? String(text) : toPlainText(text))
             // SnowLuma 的 OneBot 层走 segment.data 取字段（segmentPayload 会把 data 摊平），
             // 原来把 base64 字符串直接塞进 data，摊平后 image 段一个字段都没有，就报
             // 1400「requires a file/url source or a complete fast-upload fingerprint」。
@@ -277,12 +278,17 @@ export function apply(ctx, config = {}) {
         log('plugin: config 已重载', before === JSON.stringify(knobs.wake ?? {}) ? '' : '（wake 有变化）')
     })
 
+    // 工作区里的 dsh-qq.json 覆盖公共配置；没写/没文件就沿用公共配置。
+    const workspaceDirFor = (ref, base = knobs) => path.join(base.workspaceRoot, base.persona ?? 'default', `${ref.type}-${ref.id}`)
+    const knobsFor = (ref) => (ref === undefined || ref === null ? knobs : loadWorkspaceKnobs(knobs, workspaceDirFor(ref)))
+
     let selfUin = Number(knobs.onebot.botUin ?? 0)
 
     const deliver = async (ref, text) => {
         // QQ 气泡不认 Markdown：发出去之前洗成纯文本（DSH 界面那边是另一条通道，不受影响）。
-        const plain = knobs.reply?.plainMarkdown === false ? String(text ?? '') : toPlainText(text)
-        const parts = chunksOf(plain, Number(knobs.reply?.chunkChars ?? 1200), Number(knobs.reply?.maxBubbles ?? 5))
+        const localKnobs = knobsFor(ref)
+        const plain = localKnobs.reply?.plainMarkdown === false ? String(text ?? '') : toPlainText(text)
+        const parts = chunksOf(plain, Number(localKnobs.reply?.chunkChars ?? 1200), Number(localKnobs.reply?.maxBubbles ?? 5))
         for (const part of parts) {
             try {
                 await bot.send(ref, part)
@@ -299,11 +305,11 @@ export function apply(ctx, config = {}) {
             if (reply !== '') await deliver(ref, reply)
         },
     })
-    const bridge = new ChatBridge(ctx, () => knobs, { stickers, sendImage, sendFile, recall, embed, scheduler })
+    const bridge = new ChatBridge(ctx, (ref) => knobsFor(ref), { stickers, sendImage, sendFile, recall, embed, scheduler })
     const randomWake = new RandomWakeScheduler({
         stateDir,
-        getKnobs: () => knobs,
-        isQuiet: () => inQuietHours(knobs) || bot.connected !== true,
+        getKnobs: (ref) => knobsFor(ref),
+        isQuiet: (ref) => inQuietHours(knobsFor(ref)) || bot.connected !== true,
         wake: async (ref, prompt) => {
             const reply = await bridge.turn(ref, prompt)
             if (isSilentReply(reply)) return { sent: false }
@@ -342,7 +348,7 @@ export function apply(ctx, config = {}) {
         randomWake.noteActivity(ref)
         return reply
     })
-    const messageBuffer = new MessageBuffer({ getKnobs: () => knobs, flush })
+    const messageBuffer = new MessageBuffer({ getKnobs: (ref) => knobsFor(ref), flush })
 
     const MEDIA_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' }
 
@@ -477,12 +483,13 @@ export function apply(ctx, config = {}) {
                 const ref = group
                     ? { type: 'group', id: String(post.group_id), name: String(post.group_name ?? '') }
                     : { type: 'private', id: String(post.user_id), name: String(post.sender?.card ?? post.sender?.nickname ?? '') }
+                const localKnobs = knobsFor(ref)
 
                 if (group) {
-                    if (!(knobs.access.groups ?? []).map(String).includes(ref.id)) return
+                    if (!(localKnobs.access.groups ?? []).map(String).includes(ref.id)) return
                     if (ref.name !== '') groupNames.set(ref.id, ref.name)
                 }
-                else if (!(knobs.access.owners ?? []).map(String).includes(ref.id)) return
+                else if (!(localKnobs.access.owners ?? []).map(String).includes(ref.id)) return
 
                 const imageIds = []
                 const imageParts = []
@@ -539,11 +546,11 @@ export function apply(ctx, config = {}) {
 
                 const text = renderMessage(post.message, selfUin, imageIds, replyQuotes, atNames, filePaths)
                 if (text === '') return
-                const trigger = matchedTrigger(knobs, text)
+                const trigger = matchedTrigger(localKnobs, text)
                 const addressed = mentionsMe(post, selfUin)
                 // 群里的普通消息不能直接 return：醒着窗口内要先收进待打包队列，
                 // 窗口外该不该丢由 buffer 的 isAwake 决定（这里只做唤醒/免打扰判定）。
-                if (inQuietHours(knobs)) { log('in: 免打扰时段，丢弃', ref.id, text.slice(0, 30)); return }
+                if (inQuietHours(localKnobs)) { log('in: 免打扰时段，丢弃', ref.id, text.slice(0, 30)); return }
 
                 const who = post.sender?.card || post.sender?.nickname || String(post.user_id ?? ref.id)
                 const line = formatLine(ref, who, text)
@@ -589,18 +596,19 @@ export function apply(ctx, config = {}) {
                 log('event: 忽略自己发出的戳一戳', post.group_id ?? post.target_id ?? '')
                 return
             }
-            if (!eventsWanted(knobs.wake?.on, key) && !eventsWanted(knobs.wake?.log, key)) return
             const now = Date.now()
             const room = eventRoom(post, knobs)
             if (room === null) {
                 log('event: 忽略（房间不在白名单或无法归属）', key, post.group_id ?? post.user_id ?? post.operator_id ?? '')
                 return
             }
+            const localKnobs = knobsFor(room)
+            if (!eventsWanted(localKnobs.wake?.on, key) && !eventsWanted(localKnobs.wake?.log, key)) return
             const roomKey = eventRoomKey(room)
-            const plan = decideEvent(post, knobs, {
+            const plan = decideEvent(post, localKnobs, {
                 lastWakeAt: lastEventWake.get(roomKey) ?? 0,
                 now,
-                quiet: inQuietHours(knobs),
+                quiet: inQuietHours(localKnobs),
             })
             if (plan === null) return
             let ref = plan.ref
@@ -616,7 +624,7 @@ export function apply(ctx, config = {}) {
                 return
             }
 
-            const dedupeMs = Math.max(0, Number(knobs.wake?.logDedupeMs ?? 30000))
+            const dedupeMs = Math.max(0, Number(localKnobs.wake?.logDedupeMs ?? 30000))
             const added = pendingEvents.add(roomKey, line, { tag: key, dedupeMs, at: now })
             log(added ? 'event: 已记录' : 'event: 重复已合并', ref.type, ref.id, key, `(${plan.reason})`, line.slice(0, 100))
         }
