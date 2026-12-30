@@ -1,6 +1,6 @@
 # dsh-qq
 
-[![Version](https://img.shields.io/badge/version-0.1.15-blue?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.1.17-blue?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![OneBot](https://img.shields.io/badge/OneBot-v11-00A8E8?style=flat-square)](https://onebot.dev)
 [![QQ](https://img.shields.io/badge/IM-QQ-12B7F5?style=flat-square&logo=tencentqq&logoColor=white)](https://qq.com)
@@ -17,7 +17,7 @@
 - **富文本消息**：解析 JSON、XML、Ark、Markdown 卡片、合并转发、戳一戳、撤回等事件。
 - **文件收发**：发送本地文件；捕获入站文件、按文件头识别类型并落到本地收件目录。
 - **表情系统**：QQ 原生表情目录与收发映射；收藏表情的检索、入库、删除和随机发送。
-- **主动行为**：`schedule_wake` 定时唤醒；随机静默唤醒会在空闲后自主醒来，先整理笔记，再挑话题聊天。
+- **主动行为**：`schedule_wake` 定时唤醒；随机静默唤醒会在空闲后自主醒来，先整理笔记，再挑话题聊天；睡前与醒后按 `quietHours` 的起止时间道晚安和问早。
 - **会话人格**：按 DSH profile 中的人设与工作区运行，保留每个聊天的上下文和记忆文件。
 
 ## 依赖
@@ -31,6 +31,7 @@
 ```text
 dsh-qq/
 ├─ index.js                 # 插件入口、事件处理、消息投递与工具装配
+├─ client.js                # DSH 设置页「QQ 配置」客户端
 ├─ cordis.patch.yml         # DSH bundle 注入配置
 ├─ package.json
 ├─ README.md
@@ -40,6 +41,7 @@ dsh-qq/
 │  ├─ caption.mjs           # 表情批量描述
 │  ├─ cards.mjs             # 卡片与富媒体解析
 │  ├─ chat.mjs              # 会话桥接、工具注册与能力装配
+│  ├─ config.mjs            # 配置读取、校验与保存
 │  ├─ embed.mjs             # 向量检索
 │  ├─ events.mjs            # QQ 事件分流
 │  ├─ faces.mjs             # QQ 原生表情映射
@@ -51,16 +53,20 @@ dsh-qq/
 │  ├─ plain.mjs             # 回复文本清洗
 │  ├─ random-wake.mjs       # 随机静默唤醒
 │  ├─ schedule.mjs          # 定时唤醒
+│  ├─ settings-api.mjs      # 配置页同源接口
 │  ├─ skills.mjs            # 工作区技能加载
+│  ├─ sleep-wake.mjs        # 睡前与醒后唤醒
 │  └─ stickers.mjs          # 收藏表情库
 ├─ scripts/
 │  └─ build_faces.mjs       # 生成 QQ 表情目录（维护用）
 └─ test/
+   ├─ config.test.mjs
    ├─ events_cards.test.mjs
    ├─ faces.test.mjs
    ├─ inbox.test.mjs
    ├─ random-wake.test.mjs
    ├─ schedule.test.mjs
+   ├─ sleep-wake.test.mjs
    └─ workspace-config.test.mjs
 ```
 
@@ -137,7 +143,7 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 
 ### 状态目录
 
-每个部署实例的状态放在 `stateDir` 中，其中包含 `config.json`、收件目录、消息缓冲状态和随机唤醒状态。默认路径是 `$DSH_HOME/dsh-qq`；也可以通过插件配置的 `stateDir` 或环境变量 `DSH_QQ_STATE_DIR` 指定。状态目录已写入 `.gitignore`。
+每个部署实例的状态放在 `stateDir` 中，其中包含 `config.json`、收件目录、消息缓冲状态、随机唤醒状态和作息唤醒状态。默认路径是 `$DSH_HOME/dsh-qq`；也可以通过插件配置的 `stateDir` 或环境变量 `DSH_QQ_STATE_DIR` 指定。状态目录已写入 `.gitignore`。
 
 ## 配置
 
@@ -151,8 +157,10 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
     "groups": ["20001"],
     "triggerNames": ["小助手", "assistant"]
   },
-  "quietHours": { "enabled": true, "start": "00:00", "end": "07:00" },
-  "delays": { "enabled": true, "minSeconds": 16, "maxSeconds": 40 },
+  "quietHours": { "enabled": true, "start": "02:00", "end": "07:00" },
+  "wake": {
+    "sleep": { "enabled": true, "bedBeforeMinutes": 5, "wakeAfterMinutes": 1 }
+  },
   "reply": { "chunkChars": 1200, "maxBubbles": 5, "plainMarkdown": true, "turnTimeoutMs": 0 },
   "randomWake": {
     "enabled": true,
@@ -171,8 +179,8 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 
 - `onebot.token`：OneBot 访问令牌。留空时，插件会尝试从状态目录上一级的 `snowluma-runtime/config/onebot_<botUin>.json` 读取对应端口的 `accessToken`；使用其他 OneBot 实现时直接填写。
 - `access.owners` / `access.groups`：允许响应私聊的 QQ 号和允许响应的群号；`triggerNames` 是群聊唤醒词。
-- `quietHours`：免打扰时段，期间收到的消息直接丢弃。
-- `delays`：入站消息缓冲延迟，避免连发消息拆成多轮回复。
+- `quietHours`：免打扰时段，期间收到的消息直接丢弃；`wake.sleep` 的睡前与醒后开口也跟随这个时段的开始和结束时间。
+- `wake.sleep`：`enabled` 总开关；`bedBeforeMinutes` 在睡眠开始前多少分钟道晚安，`wakeAfterMinutes` 在醒后多少分钟问早，范围均为 `0`–`240`。两个开口发给所有主人私聊和白名单群；随机唤醒从睡前开口起到醒后开口止不会触发。状态保存在 `stateDir/sleep-wakes.json`，每次开口只发一次，OneBot 重连后只补发 10 分钟内刚过点的开口。
 - `reply`：单条消息长度、最大气泡数、是否把 Markdown 回复转换成适合 QQ 的纯文本；超过 `maxBubbles` 条时会把全部内容合并发送（合并后过长再接安全长度切分），不再截断丢弃。`turnTimeoutMs` 是单轮收尾超时（毫秒），默认 `0` 表示关闭，设置正数后才在超过该时间未收到 `turn/end` 时中止等待。
 - `randomWake`：随机静默唤醒参数，详见下文。
 - `persona`、`workspaceRoot`、`personasRoot`、`stickers.dir`：按需覆盖默认的人设、工作区和表情目录。
@@ -187,7 +195,6 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 {
   "quietHours": { "enabled": false },
   "reply": { "chunkChars": 600, "maxBubbles": 3 },
-  "delays": { "minSeconds": 5, "maxSeconds": 15 },
   "wake": { "groupTriggerMs": 30000, "sleep": { "enabled": false } },
   "randomWake": { "enabled": false }
 }
@@ -220,6 +227,17 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 - 到点若处于 `quietHours` 或 OneBot 尚未连接则跳过；每天有次数上限。
 - 唤醒后助手会先安静整理自己的笔记，再挑自己真正感兴趣的话题聊天；最后发送纯文字。需要保持安静时回复 `[SILENT]`，这次唤醒计入每日次数。
 - 调度状态保存在 `stateDir/random-wakes.json`，重启后继续沿用。
+
+## 睡前与醒后唤醒
+
+- 跟随 `quietHours` 的起止时间：睡眠开始前 `wake.sleep.bedBeforeMinutes` 分钟生成晚安，醒后 `wake.sleep.wakeAfterMinutes` 分钟生成问早。
+- 例如 `quietHours` 为 `02:00`–`07:00`、`bedBeforeMinutes: 5`、`wakeAfterMinutes: 1`，会在 `01:55` 道晚安、`07:01` 问早。
+- 触发时走正常聊天队列生成并发送纯文字消息；随机唤醒在睡前开口到醒后开口之间暂停，作息唤醒完成后重新计时。
+- 调度状态保存在 `stateDir/sleep-wakes.json`；同一次作息只发一次，OneBot 未连接时不触发，重连后只补发 10 分钟内刚过点的开口。
+
+## DSH 设置页
+
+插件自带「QQ 配置」设置页，直接读写实际使用的 `stateDir/config.json`，可以修改连接、访问白名单、免打扰与睡前/醒后唤醒、回复、随机唤醒和路径等配置。令牌输入框不回显原值；保存前会校验并备份为 `config.json.bak`。
 
 ## 测试
 

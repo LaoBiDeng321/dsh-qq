@@ -15,6 +15,8 @@ import { faceSafeCut, faceText } from './lib/faces.mjs'
 import { PendingEvents, decideEvent, describeEvent, eventKey, eventRoom, eventRoomKey, eventsWanted, isSelfPoke } from './lib/events.mjs'
 import { WakeScheduler } from './lib/schedule.mjs'
 import { RandomWakeScheduler, isSilentReply } from './lib/random-wake.mjs'
+import { SleepWakeScheduler } from './lib/sleep-wake.mjs'
+import { register_settings_api } from './lib/settings-api.mjs'
 
 const DSH_HOME = process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
 const DEFAULT_STATE_DIR = process.env.DSH_QQ_STATE_DIR || path.join(DSH_HOME, 'dsh-qq')
@@ -196,6 +198,7 @@ export function apply(ctx, config = {}) {
     const stateDir = String(config.stateDir ?? DEFAULT_STATE_DIR).replace(/\\/g, '/')
     setLogDir(path.join(stateDir, 'logs'))
     log('plugin: 启动', `stateDir=${stateDir}`)
+    register_settings_api(ctx, stateDir)
 
     // 宿主热重载时旧实例的 effect 清理不一定会跑，会留下另一条 3001 长连接抢事件。
     // 用一个进程级句柄先掐掉上一次的 bot，保证任何时刻只有一条连接。
@@ -306,12 +309,25 @@ export function apply(ctx, config = {}) {
         },
     })
     const bridge = new ChatBridge(ctx, (ref) => knobsFor(ref), { stickers, sendImage, sendFile, recall, embed, scheduler })
+    let sleepWake = null
     const randomWake = new RandomWakeScheduler({
         stateDir,
         getKnobs: (ref) => knobsFor(ref),
-        isQuiet: (ref) => inQuietHours(knobsFor(ref)) || bot.connected !== true,
+        isQuiet: (ref) => inQuietHours(knobsFor(ref)) || bot.connected !== true || sleepWake?.suppresses_random(ref) === true,
         wake: async (ref, prompt) => {
             const reply = await bridge.turn(ref, prompt)
+            if (isSilentReply(reply)) return { sent: false }
+            await deliver(ref, reply)
+            return { sent: true }
+        },
+    })
+    sleepWake = new SleepWakeScheduler({
+        state_dir: stateDir,
+        get_knobs: (ref) => knobsFor(ref),
+        is_ready: () => bot.connected === true,
+        wake: async (ref, prompt) => {
+            const reply = await bridge.turn(ref, prompt)
+            randomWake.noteActivity(ref)
             if (isSilentReply(reply)) return { sent: false }
             await deliver(ref, reply)
             return { sent: true }
@@ -327,6 +343,7 @@ export function apply(ctx, config = {}) {
             schedulerStarted = true
             scheduler.start()
             randomWake.start()
+            sleepWake.start()
         }
     })
 
@@ -667,6 +684,7 @@ export function apply(ctx, config = {}) {
         stopWatch()
         scheduler.dispose()
         randomWake.dispose()
+        sleepWake.dispose()
         bot.stop()
         messageBuffer.disposeAll()
         bridge.disposeAll()
