@@ -76,6 +76,16 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入仓库地址 `git
 
 也可以将仓库提交到 DSH 插件市场的社区收录列表（[awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)），条目指向 GitHub 仓库即可，插件市场会读取仓库中的 `package.json` 与 README。
 
+### 可选：安装配套会话预设
+
+`dsh-qq` 会优先给 QQ 会话挂载 `qq-chat` 预设（未安装时自动回退到宿主默认预设）。建议一并安装配套的 [dsh-qq-chat-preset](https://github.com/LaoBiDeng321/dsh-qq-chat-preset)：它让插件工具走原生直连，避免 PTC 工具链重复注入工具结果，并精简 QQ 场景不需要的工具。
+
+```bash
+dsh plugin --profile <profile> add github:LaoBiDeng321/dsh-qq-chat-preset
+```
+
+DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDeng321/dsh-qq-chat-preset`。
+
 ### 配置 OneBot 连接
 
 安装后，在插件配置中填入 OneBot 正向 WebSocket 地址即可：
