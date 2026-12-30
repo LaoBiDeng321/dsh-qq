@@ -12,7 +12,8 @@
   "files": [
     "index.js",
     "lib",
-    "cordis.patch.yml"
+    "cordis.patch.yml",
+    "LICENSE"
   ],
   "dependencies": {
     "ws": "^8.18.0"
@@ -33,5 +34,6 @@
   "homepage": "https://github.com/LaoBiDeng321/dsh-qq#readme",
   "bugs": {
     "url": "https://github.com/LaoBiDeng321/dsh-qq/issues"
-  }
+  },
+  "license": "SEE LICENSE IN LICENSE"
 }
