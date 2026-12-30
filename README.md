@@ -1,6 +1,6 @@
 # dsh-qq
 
-[![Version](https://img.shields.io/badge/version-0.1.13-blue?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.1.14-blue?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![OneBot](https://img.shields.io/badge/OneBot-v11-00A8E8?style=flat-square)](https://onebot.dev)
 [![QQ](https://img.shields.io/badge/IM-QQ-12B7F5?style=flat-square&logo=tencentqq&logoColor=white)](https://qq.com)
@@ -172,7 +172,7 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 - `access.owners` / `access.groups`：允许响应私聊的 QQ 号和允许响应的群号；`triggerNames` 是群聊唤醒词。
 - `quietHours`：免打扰时段，期间收到的消息直接丢弃。
 - `delays`：入站消息缓冲延迟，避免连发消息拆成多轮回复。
-- `reply`：单条消息长度、最大气泡数、是否把 Markdown 回复转换成适合 QQ 的纯文本。
+- `reply`：单条消息长度、最大气泡数、是否把 Markdown 回复转换成适合 QQ 的纯文本；超过 `maxBubbles` 条时会把全部内容合并发送（合并后过长再接安全长度切分），不再截断丢弃。
 - `randomWake`：随机静默唤醒参数，详见下文。
 - `persona`、`workspaceRoot`、`personasRoot`、`stickers.dir`：按需覆盖默认的人设、工作区和表情目录。
 - `stickerEmbed`：配置 `node` 与 `script` 后启用表情向量检索；使用默认配置时采用关键词检索。

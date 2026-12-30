@@ -149,7 +149,9 @@ function mentionsMe(post, selfUin) {
     return segments.some(segment => segment?.type === 'at' && String(segment?.data?.qq ?? '') === String(selfUin))
 }
 
-function chunksOf(text, size, max) {
+const MERGED_BUBBLE_CHARS = 3500
+
+export function chunksOf(text, size, max) {
     const clean = String(text ?? '').trim()
     if (clean === '') return []
     const width = Math.max(1, Number(size) || 0)
@@ -166,7 +168,28 @@ function chunksOf(text, size, max) {
             rest = rest.slice(cut)
         }
     }
-    return parts.slice(0, limit)
+    if (parts.length <= limit) return parts
+    // 超过气泡上限时全部合并发送，不再静默截断；合并后过长再按安全长度切。
+    const packed = []
+    let current = ''
+    for (const line of parts) {
+        if (line.length > MERGED_BUBBLE_CHARS) {
+            if (current !== '') { packed.push(current); current = '' }
+            let rest = line
+            while (rest !== '') {
+                const cut = faceSafeCut(rest, MERGED_BUBBLE_CHARS)
+                packed.push(rest.slice(0, cut))
+                rest = rest.slice(cut)
+            }
+            continue
+        }
+        if (current === '') { current = line; continue }
+        if (current.length + 1 + line.length <= MERGED_BUBBLE_CHARS) { current += `\n${line}`; continue }
+        packed.push(current)
+        current = line
+    }
+    if (current !== '') packed.push(current)
+    return packed
 }
 
 export function apply(ctx, config = {}) {
