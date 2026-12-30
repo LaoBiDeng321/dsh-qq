@@ -86,6 +86,27 @@ dsh plugin --profile <profile> add github:LaoBiDeng321/dsh-qq-chat-preset
 
 DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDeng321/dsh-qq-chat-preset`。
 
+## 初次使用
+
+第一次安装时，本机通常还没有状态目录、工作区和人设目录，这些都不用提前手动建。按下面的顺序处理即可：
+
+1. **配置 OneBot**：编辑插件配置（或创建 `stateDir/config.json`），至少填写 `onebot` 连接信息和 `access.owners` / `access.groups` 白名单；否则插件不会响应任何聊天。修改配置文件后会在几秒内自动重载。
+2. **状态目录**：默认是 `$DSH_HOME/qq-bridge`（可用 `stateDir` 覆盖），首次启动会自动创建，日志位于 `stateDir/logs/`。
+3. **聊天工作区**：默认是 `$DSH_HOME/qq-hosts/<人设>/<类型>-<QQ号>/`（可用 `workspaceRoot` 覆盖）。第一条消息到来时会自动创建，并写入一份 `AGENTS.md` 说明；不需要自己准备文件夹。`notes.md` 也不用预先创建——让助手记东西时会自己写入，Markdown 或纯文本内容都行。
+4. **人设目录**：默认是 `$DSH_HOME/personas/<人设>/`（可用 `personasRoot` 覆盖）。首次使用没有这个目录是正常的，插件不会替你生成人设；没有时使用宿主默认人设。要自定义人设时，创建 `personas/<人设>/instruction/behavior.txt` 写人设正文（支持 `{{master}}`、`{{masterName}}`、`{{self}}` 占位符），可选创建 `persona.json` 配置技能；目录名要与 `config.json` 的 `persona` 一致。
+5. **表情目录**：默认是 `$DSH_HOME/qq-stickers/`（可用 `stickers.dir` 覆盖），启动时会自动创建 `emojis/`（收藏表情）和 `inbox/`（收到的未打标图片）。
+
+一个可以直接复制修改的最小 `stateDir/config.json`：
+
+```json
+{
+  "onebot": { "url": "ws://127.0.0.1:3001/", "botUin": 10002, "token": "" },
+  "access": { "owners": ["10001"], "groups": ["20001"], "triggerNames": ["小助手"] }
+}
+```
+
+启动后可以看 `stateDir/logs/` 里的日志确认加载情况：出现 `plugin: 启动`、`onebot: connected` 就说明插件已经起来了；如果日志里没有收到消息，优先检查白名单、群聊触发词和免打扰时段。
+
 ### 配置 OneBot 连接
 
 安装后，在插件配置中填入 OneBot 正向 WebSocket 地址即可：
