@@ -1,0 +1,37 @@
+{
+  "name": "dsh-qq",
+  "version": "0.1.12",
+  "private": true,
+  "description": "QQ 通道（原 dsh-channel-qq 的替代）：在 DSH 宿主进程内收 OneBot 消息，用宿主原生会话逐聊天对话。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml"
+  ],
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "manifestVersion": 1
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LaoBiDeng321/dsh-qq.git"
+  },
+  "homepage": "https://github.com/LaoBiDeng321/dsh-qq#readme",
+  "bugs": {
+    "url": "https://github.com/LaoBiDeng321/dsh-qq/issues"
+  }
+}

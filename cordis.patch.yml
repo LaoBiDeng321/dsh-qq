@@ -1,0 +1,8 @@
+# 把 QQ 通道挂进桌面 profile。
+# 个性化配置（QQ 号、白名单、路径等）请写进 stateDir 下的 config.json。
+- insert:
+    - id: dsh-qq
+      name: dsh-qq
+      config:
+        onebot:
+          url: ws://127.0.0.1:3001/

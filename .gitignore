@@ -1,0 +1,14 @@
+node_modules/
+*.bak
+*.bak-*
+__pycache__/
+*.pyc
+*.tgz
+qq-bridge/
+qq-hosts/
+qq-stickers/
+vendor/
+.env
+.env.*
+cordis.patch.local.yml
+config.local.*
