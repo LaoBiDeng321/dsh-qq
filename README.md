@@ -232,7 +232,7 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 
 - 跟随 `quietHours` 的起止时间：睡眠开始前 `wake.sleep.bedBeforeMinutes` 分钟生成晚安，醒后 `wake.sleep.wakeAfterMinutes` 分钟生成问早。
 - 例如 `quietHours` 为 `02:00`–`07:00`、`bedBeforeMinutes: 5`、`wakeAfterMinutes: 1`，会在 `01:55` 道晚安、`07:01` 问早。
-- 触发时走正常聊天队列生成并发送纯文字消息；随机唤醒在睡前开口到醒后开口之间暂停，作息唤醒完成后重新计时。
+- 触发时走正常聊天队列生成并发送消息，不限制纯文本，也可以使用当前聊天可用的图片、表情或文件工具；随机唤醒在睡前开口到醒后开口之间暂停，作息唤醒完成后重新计时。
 - 调度状态保存在 `stateDir/sleep-wakes.json`；同一次作息只发一次，OneBot 未连接时不触发，重连后只补发 10 分钟内刚过点的开口。
 
 ## DSH 设置页

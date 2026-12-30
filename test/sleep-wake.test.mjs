@@ -99,11 +99,18 @@ test('prompt names the time, offset and destination kind', () => {
     assert.match(bed, /作息·睡前/)
     assert.match(bed, /01:55/)
     assert.match(bed, /对方/)
-    assert.match(bed, /不要提到作息唤醒/)
+    assert.match(bed, /自然地道一声晚安/)
     const wake = build_sleep_wake_prompt({ kind: 'wake', now_ms: anchor.wake_ms, anchor, ref: { type: 'group', id: '900001' } })
     assert.match(wake, /作息·起床/)
     assert.match(wake, /07:01/)
     assert.match(wake, /群里的大家/)
+    assert.match(wake, /自然地问声早/)
+    for (const prompt of [bed, wake]) {
+        assert.equal(prompt.includes('纯文字'), false)
+        assert.equal(prompt.includes('纯文本'), false)
+        assert.equal(prompt.includes('不要调用工具'), false)
+        assert.equal(prompt.includes('不要提到'), false)
+    }
 })
 
 test('random wake is suppressed from bedtime opening through wake opening', () => {
