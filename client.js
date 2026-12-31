@@ -478,7 +478,7 @@ window.__ModuleLoader__.load({
               }, h(ThemeIcon, { name: option.value }), h("span", null, option.label)))
             )
           ),
-          h(Row, { label: "图片宽度", hint: "480–1600 像素，默认 820", error: field_hint("render.width") },
+          h(Row, { label: "图片宽度", hint: "480–2400 像素，默认 820", error: field_hint("render.width") },
             h("div", { className: "dsh_qq_inline" },
               h("div", { className: "dsh_qq_num" }, h(Input, { type: "number", value: draft.render.width, bad: bad("render.width"), ariaLabel: "图片宽度像素", onChange: value => patch("render", "width", value) })),
               h("span", { className: "dsh_qq_hint" }, "px")

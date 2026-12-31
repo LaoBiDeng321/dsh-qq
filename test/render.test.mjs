@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { buildMarkdownHtml, paginateBlocks, renderMarkdownImages, resolveBrowserPath, DEFAULT_WIDTH, DEFAULT_MAX_PAGE_HEIGHT } from '../lib/render.mjs'
+import { buildMarkdownHtml, normalizeWidth, paginateBlocks, paginateByHeadings, renderMarkdownImages, resolveBrowserPath, DEFAULT_WIDTH, DEFAULT_MAX_PAGE_HEIGHT } from '../lib/render.mjs'
 import { splitLines } from '../index.js'
 
 function pngSize(bytes) {
@@ -59,6 +59,53 @@ test('paginateBlocks 超长单块按页高切片', () => {
     const pages = paginateBlocks([{ top: 40, bottom: 40 + 2500 }], 40 + 2600, 600)
     assert.equal(pages.length, 5)
     for (const page of pages) assert.ok(page.height <= 600)
+})
+
+test('paginateByHeadings 按标题整节打包，不在节中间断开', () => {
+    // h1 大标题 + 导语，后面三个 h2 章节（高度 340 / 500 / 380），页高 800
+    const blocks = [
+        { top: 0, bottom: 40, heading: 1 },
+        { top: 40, bottom: 100, heading: 0 },
+        { top: 140, bottom: 180, heading: 2 },
+        { top: 180, bottom: 480, heading: 0 },
+        { top: 500, bottom: 540, heading: 2 },
+        { top: 540, bottom: 1000, heading: 0 },
+        { top: 1020, bottom: 1060, heading: 2 },
+        { top: 1060, bottom: 1400, heading: 0 },
+    ]
+    const pages = paginateByHeadings(blocks, 1400, 800)
+    assert.equal(pages.length, 3)
+    // 第一张：大标题 + 导语 + 第一个 h2 章节
+    assert.equal(pages[0].top, 0)
+    assert.ok(pages[0].top + pages[0].height >= 480 && pages[0].top + pages[0].height < 500)
+    // 第二张从第二个 h2 标题处（含标题上边距）开始，完整含到 1000
+    assert.ok(pages[1].top <= 500 && pages[1].top > 440, `第二页起点 ${pages[1].top}`)
+    assert.ok(pages[1].top + pages[1].height >= 1000 && pages[1].top + pages[1].height < 1020)
+    // 第三张从第三个 h2 开始，一直到页面底部
+    assert.ok(pages[2].top <= 1020 && pages[2].top > 960)
+    assert.equal(pages[2].top + pages[2].height, 1400)
+})
+
+test('paginateByHeadings 单节本身超过页高时退回按块拆并切片', () => {
+    const blocks = [
+        { top: 0, bottom: 40, heading: 2 },
+        { top: 40, bottom: 40 + 2500, heading: 0 },
+        { top: 2600, bottom: 2640, heading: 2 },
+        { top: 2640, bottom: 2900, heading: 0 },
+    ]
+    const pages = paginateByHeadings(blocks, 3000, 600)
+    assert.ok(pages.length >= 5)
+    for (const page of pages) assert.ok(page.height <= 602, `页高 ${page.height}`)
+    assert.equal(pages[0].top, 0)
+})
+
+test('paginateByHeadings 没有标题时等价于按块分页，normalizeWidth 夹在 480–2400', () => {
+    const blocks = [{ top: 40, bottom: 200 }, { top: 220, bottom: 500 }, { top: 520, bottom: 780 }]
+    assert.deepEqual(paginateByHeadings(blocks, 800, 400), paginateBlocks(blocks, 800, 400))
+    assert.equal(normalizeWidth(undefined), DEFAULT_WIDTH)
+    assert.equal(normalizeWidth(100), 480)
+    assert.equal(normalizeWidth(5000), 2400)
+    assert.equal(normalizeWidth(1200), 1200)
 })
 
 test('splitLines 按行切分，超长行按宽度切', () => {

@@ -1,6 +1,6 @@
 # dsh-qq
 
-[![Version](https://img.shields.io/badge/version-0.1.20-blue?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.1.21-blue?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![OneBot](https://img.shields.io/badge/OneBot-v11-00A8E8?style=flat-square)](https://onebot.dev)
 [![QQ](https://img.shields.io/badge/IM-QQ-12B7F5?style=flat-square&logo=tencentqq&logoColor=white)](https://qq.com)
@@ -189,7 +189,7 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 - `wake.sleep`：`enabled` 总开关；`bedBeforeMinutes` 在睡眠开始前多少分钟道晚安，`wakeAfterMinutes` 在醒后多少分钟问早，范围均为 `0`–`240`。两个开口发给所有主人私聊和白名单群；随机唤醒从睡前开口起到醒后开口止不会触发。状态保存在 `stateDir/sleep-wakes.json`，每次开口只发一次，OneBot 重连后只补发 10 分钟内刚过点的开口。
 - `wake.privateGapMs` / `wake.inputStatusTtlMs`：私聊消息积攒时间，默认 `15000` 毫秒。SnowLuma 推送“对方正在输入/讲话”（`notify/input_status`）时，积攒计时会往后推：每次输入状态把忙碌期续到 `inputStatusTtlMs`（默认 `10000` 毫秒），这段时间内没有新状态就当作对方停手，再重新计满 `privateGapMs` 才把这批消息发给模型；对方发来新消息时旧的输入状态立刻作废，从新消息起重新计时。只对 `access.owners` 里的私聊生效，群聊不受影响。
 - `reply`：单条消息长度、最大气泡数、是否把 Markdown 回复转换成适合 QQ 的纯文本。原始文本按行分块后超过 `maxBubbles` 条时，按「长回复渲染图片」处理；若渲染不可用或失败，则把全部内容合并成文字发送（合并后过长再按安全长度切分），不再截断丢弃。`turnTimeoutMs` 是单轮收尾超时（毫秒），默认 `0` 表示关闭，设置正数后才在超过该时间未收到 `turn/end` 时中止等待。
-- `render`：长回复渲染图片的主题与排版。`theme` 是配色预设，`light`（浅色白底）或 `dark`（深色黑底）；`width` 是图片宽度像素（`480`–`1600`）；`maxPageHeight` 是每张图最大高度像素（`400`–`3000`）；`fontSize` 是正文字号像素（`16`–`40`）。也出现在 DSH 插件设置面板的「长回复图片」区，保存后热加载生效。
+- `render`：长回复渲染图片的主题与排版。`theme` 是配色预设，`light`（浅色白底）或 `dark`（深色黑底）；`width` 是图片宽度像素（`480`–`2400`）；`maxPageHeight` 是每张图最大高度像素（`400`–`3000`）；`fontSize` 是正文字号像素（`16`–`40`）。也出现在 DSH 插件设置面板的「长回复图片」区，保存后热加载生效。
 - `randomWake`：随机静默唤醒参数，详见下文。
 - `persona`、`workspaceRoot`、`personasRoot`、`stickers.dir`：按需覆盖默认的人设、工作区和表情目录。
 - `stickerEmbed`：配置 `node` 与 `script` 后启用表情向量检索；使用默认配置时采用关键词检索。
