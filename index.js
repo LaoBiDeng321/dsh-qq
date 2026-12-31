@@ -1,6 +1,7 @@
 import path from 'node:path'
 import os from 'node:os'
 import { ChatBridge, OUTBOUND_KEY } from './lib/chat/chat.mjs'
+import { HandoverManager } from './lib/chat/handover.mjs'
 import { MessageBuffer, formatLine } from './lib/chat/buffer.mjs'
 import { Captioner } from './lib/qq/caption.mjs'
 import { loadKnobs, loadWorkspaceKnobs, watchKnobs } from './lib/config/knobs.mjs'
@@ -91,6 +92,7 @@ export function apply(ctx, config = {}) {
     const scheduler = new WakeScheduler({
         stateDir,
         wake: async (ref, prompt) => {
+            if (bridge.handover?.isActive(ref) === true) return
             const reply = await bridge.turn(ref, prompt)
             if (reply !== '') await deliver(ref, reply)
         },
@@ -110,12 +112,15 @@ export function apply(ctx, config = {}) {
         stickers, sendImage, sendFile, recall, poke, embed, scheduler,
         lastSender: (refId) => recentSender.get(String(refId)) ?? '',
     })
+    const handover = new HandoverManager({ ctx, bridge, getKnobs: (ref) => knobsFor(ref), deliver })
+    bridge.handover = handover
     let sleepWake = null
     const randomWake = new RandomWakeScheduler({
         stateDir,
         getKnobs: (ref) => knobsFor(ref),
         isQuiet: (ref) => inQuietHours(knobsFor(ref)) || bot.connected !== true || sleepWake?.suppresses_random(ref) === true,
         wake: async (ref, prompt) => {
+            if (bridge.handover?.isActive(ref) === true) return { sent: false }
             const reply = await bridge.turn(ref, prompt)
             if (isSilentReply(reply)) return { sent: false }
             await deliver(ref, reply)
@@ -127,6 +132,7 @@ export function apply(ctx, config = {}) {
         get_knobs: (ref) => knobsFor(ref),
         is_ready: () => bot.connected === true,
         wake: async (ref, prompt) => {
+            if (bridge.handover?.isActive(ref) === true) return { sent: false }
             const reply = await bridge.turn(ref, prompt)
             randomWake.noteActivity(ref)
             if (isSilentReply(reply)) return { sent: false }
@@ -163,7 +169,12 @@ export function apply(ctx, config = {}) {
         const prompt = pending.length === 0
             ? text
             : `${text}\n\n[你不在场时发生的事]\n${pending.join('\n')}`
-        const reply = await bridge.turn(ref, prompt, imageParts)
+        if (bridge.handover?.isActive(ref) === true) {
+            bridge.handover.defer(ref, prompt, imageParts)
+            randomWake.noteActivity(ref)
+            return ''
+        }
+        const reply = await bridge.turn(ref, prompt, imageParts, { accumulate: true })
         if (reply !== '') await deliver(ref, reply)
         randomWake.noteActivity(ref)
         return reply
@@ -524,6 +535,7 @@ export function apply(ctx, config = {}) {
         sleepWake.dispose()
         bot.stop()
         messageBuffer.disposeAll()
+        handover.dispose()
         bridge.disposeAll()
         if (globalThis[SHARED] === bot) delete globalThis[SHARED]
         if (globalThis[OUTBOUND_KEY]?.bot === bot) delete globalThis[OUTBOUND_KEY]

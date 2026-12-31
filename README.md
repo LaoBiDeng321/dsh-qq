@@ -190,7 +190,8 @@ pnpm update dsh-qq
     "maxMinutes": 480,
     "dailyMax": 2,
     "tickSeconds": 60
-  }
+  },
+  "handover": { "enabled": true, "contextPercent": 70, "packageMb": 7 }
 }
 ```
 
@@ -204,6 +205,7 @@ pnpm update dsh-qq
 - `reply`：单条消息长度、最大气泡数、是否把 Markdown 回复转换成适合 QQ 的纯文本。原始文本按行分块后超过 `maxBubbles` 条时，按「长回复渲染图片」处理；若渲染不可用或失败，则把全部内容合并成文字发送（合并后过长再按安全长度切分），不再截断丢弃。`turnTimeoutMs` 是单轮收尾超时（毫秒），默认 `0` 表示关闭，设置正数后才在超过该时间未收到 `turn/end` 时中止等待。
 - `render`：长回复渲染图片的主题与排版。`theme` 是配色预设，`light`（浅色白底）或 `dark`（深色黑底）；`width` 是图片宽度像素（`480`–`2400`）；`maxPageHeight` 是每张图最大高度像素（`400`–`3000`），已包含每张成品图四周的主题色留白（每边 `32px`）；`fontSize` 是正文字号像素（`16`–`40`）。`paginate` 是分页开关，默认 `true`；`paginateMode` 是分页方式，默认 `strict`（严格原子，完整子树独占页面），`pack_siblings`（紧凑拼页）允许把同一父节点下完整的兄弟子树和尾页按顺序装箱，减少空白和图片数量。关闭 `paginate` 时整篇渲染成一张长图；这些字段同样可写进工作区 `dsh-qq.json` 只让某个聊天覆盖。也出现在 DSH 插件设置面板的「长回复图片」区，保存后热加载生效。
 - `randomWake`：随机静默唤醒参数，详见下文。
+- `handover`：自动交接参数。一轮正常回复结束后，若上下文占用超过 `contextPercent`（默认 `70`%）或会话包体超过 `packageMb`（默认 `7` MB），插件会在本轮结束后唤醒旧窗口最后整理一次 `notes.md` 并调用 `qq_handover` 工具提交交接正文（工具不可用时写工作区 `handover.md`）；随后归档旧窗口，用新的会话 ID 在同一工作区开新窗口，把交接正文与交接期间用户发来的消息作为初始提示词发给它。交接期间的新消息先攒着，等新窗口建立后一起发送。`enabled` 为 `false` 时关闭。
 - `persona`、`workspaceRoot`、`personasRoot`、`stickers.dir`：按需覆盖默认的人设、工作区和表情目录。
 - `stickerEmbed`：配置 `node` 与 `script` 后启用表情向量检索；使用默认配置时采用关键词检索。
 - `caption`：设置 `enabled: true` 后批量生成表情描述，可配置 `cwd`、`batch`、`gapMs`。
@@ -222,7 +224,7 @@ pnpm update dsh-qq
 }
 ```
 
-- 可覆盖的配置段：`access`、`quietHours`、`delays`、`context`、`reply`、`render`、`wake`、`randomWake`；对象字段按层合并，数组字段整体替换，未写字段沿用公共值。
+- 可覆盖的配置段：`access`、`quietHours`、`delays`、`context`、`reply`、`render`、`wake`、`randomWake`、`handover`；对象字段按层合并，数组字段整体替换，未写字段沿用公共值。
 - `onebot`、`persona`、`workspaceRoot`、`personasRoot`、`stickers` 等连接与路径配置保持全局，不随工作区变化。
 - 修改后下一轮消息/唤醒立即生效；工作区没有 `dsh-qq.json` 时不产生额外配置影响。
 
@@ -256,6 +258,7 @@ QQ 普通气泡不渲染 Markdown，而把一大段 `#`、表格、代码块原�
 | `sticker_remove` | 从表情库删除表情 |
 | `sticker_random` | 随机抽取一张表情 |
 | `schedule_wake` | 登记一次性定时唤醒 |
+| `qq_handover` | 自动交接整理回合里向新窗口提交交接正文 |
 
 工具的具体说明由插件在运行时注入。
 
@@ -275,7 +278,7 @@ QQ 普通气泡不渲染 Markdown，而把一大段 `#`、表格、代码块原�
 
 ## DSH 设置页
 
-插件自带「QQ 配置」设置页，直接读写实际使用的 `stateDir/config.json`，可以修改连接、访问白名单、免打扰与睡前/醒后唤醒、回复、随机唤醒和路径等配置。令牌输入框不回显原值；保存前会校验并备份为 `config.json.bak`。
+插件自带「QQ 配置」设置页，直接读写实际使用的 `stateDir/config.json`，可以修改连接、访问白名单、免打扰与睡前/醒后唤醒、回复、随机唤醒、自动交接和路径等配置。令牌输入框不回显原值；保存前会校验并备份为 `config.json.bak`。
 
 ## 测试
 

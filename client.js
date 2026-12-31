@@ -106,6 +106,7 @@ window.__ModuleLoader__.load({
           log: [...(v.wake.log || [])],
         },
         randomWake: { ...v.randomWake },
+        handover: { ...v.handover },
         persona: v.persona,
         workspaceRoot: v.workspaceRoot,
         personasRoot: v.personasRoot,
@@ -717,6 +718,20 @@ window.__ModuleLoader__.load({
           h(Row, { label: "记录事件", top: true },
             h(EventListField, { value: draft.wake.log, onChange: value => patch("wake", "log", value), options: event_options, ariaLabel: "记录事件", error: field_hint("wake.log") })
           )
+        ),
+
+        h(Section, { title: "自动交接" },
+          h(Row, { label: "自动交接", error: field_hint("handover.enabled"), end: true },
+            h(Switch, { checked: draft.handover.enabled, label: "自动交接开关", onChange: value => patch("handover", "enabled", value) })
+          ),
+          draft.handover.enabled ? h(Fragment, null,
+            h(Row, { label: "上下文阈值", error: field_hint("handover.contextPercent") },
+              h(NumberField, { value: draft.handover.contextPercent, bad: bad("handover.contextPercent"), ariaLabel: "自动交接上下文阈值百分比", unit: "%", min: 1, max: 100, onChange: value => patch("handover", "contextPercent", value) })
+            ),
+            h(Row, { label: "会话包体阈值", error: field_hint("handover.packageMb") },
+              h(NumberField, { value: draft.handover.packageMb, bad: bad("handover.packageMb"), ariaLabel: "自动交接会话包体阈值 MB", unit: "MB", min: 1, max: 1024, onChange: value => patch("handover", "packageMb", value) })
+            )
+          ) : null
         ),
 
         h(Section, { title: "随机唤醒" },
