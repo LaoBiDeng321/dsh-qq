@@ -1,6 +1,6 @@
 # dsh-qq
 
-[![Version](https://img.shields.io/badge/version-0.1.18-blue?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.1.19-blue?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![OneBot](https://img.shields.io/badge/OneBot-v11-00A8E8?style=flat-square)](https://onebot.dev)
 [![QQ](https://img.shields.io/badge/IM-QQ-12B7F5?style=flat-square&logo=tencentqq&logoColor=white)](https://qq.com)
@@ -14,6 +14,7 @@
 
 - **会话桥接**：私聊和群聊各自维护独立会话，支持白名单与群聊触发词。
 - **消息收发**：文本、回复引用、@ 昵称解析、入站缓冲与分段发送。
+- **长回复渲染图片**：原始分行分块数超过 `reply.maxBubbles` 的工作型回复，用 markdown-it + 本机 Chrome / Edge 无头模式渲染成多张 PNG 发送，中文大字、按块分页，避免 QQ 把长图压糊。
 - **富文本消息**：解析 JSON、XML、Ark、Markdown 卡片、合并转发、戳一戳、撤回等事件。
 - **文件收发**：发送本地文件；捕获入站文件、按文件头识别类型并落到本地收件目录。
 - **表情系统**：QQ 原生表情目录与收发映射；收藏表情的检索、入库、删除和随机发送。
@@ -52,6 +53,7 @@ dsh-qq/
 │  ├─ persona.mjs           # 人设与提示词
 │  ├─ plain.mjs             # 回复文本清洗
 │  ├─ random-wake.mjs       # 随机静默唤醒
+│  ├─ render.mjs            # Markdown 长回复渲染成图片
 │  ├─ schedule.mjs          # 定时唤醒
 │  ├─ settings-api.mjs      # 配置页同源接口
 │  ├─ skills.mjs            # 工作区技能加载
@@ -60,11 +62,14 @@ dsh-qq/
 ├─ scripts/
 │  └─ build_faces.mjs       # 生成 QQ 表情目录（维护用）
 └─ test/
+   ├─ chunks.test.mjs
    ├─ config.test.mjs
    ├─ events_cards.test.mjs
    ├─ faces.test.mjs
    ├─ inbox.test.mjs
+   ├─ input-status.test.mjs
    ├─ random-wake.test.mjs
+   ├─ render.test.mjs
    ├─ schedule.test.mjs
    ├─ sleep-wake.test.mjs
    └─ workspace-config.test.mjs
@@ -182,7 +187,7 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 - `quietHours`：免打扰时段，期间收到的消息直接丢弃；`wake.sleep` 的睡前与醒后开口也跟随这个时段的开始和结束时间。
 - `wake.sleep`：`enabled` 总开关；`bedBeforeMinutes` 在睡眠开始前多少分钟道晚安，`wakeAfterMinutes` 在醒后多少分钟问早，范围均为 `0`–`240`。两个开口发给所有主人私聊和白名单群；随机唤醒从睡前开口起到醒后开口止不会触发。状态保存在 `stateDir/sleep-wakes.json`，每次开口只发一次，OneBot 重连后只补发 10 分钟内刚过点的开口。
 - `wake.privateGapMs` / `wake.inputStatusTtlMs`：私聊消息积攒时间，默认 `15000` 毫秒。SnowLuma 推送“对方正在输入/讲话”（`notify/input_status`）时，积攒计时会往后推：每次输入状态把忙碌期续到 `inputStatusTtlMs`（默认 `10000` 毫秒），这段时间内没有新状态就当作对方停手，再重新计满 `privateGapMs` 才把这批消息发给模型；对方发来新消息时旧的输入状态立刻作废，从新消息起重新计时。只对 `access.owners` 里的私聊生效，群聊不受影响。
-- `reply`：单条消息长度、最大气泡数、是否把 Markdown 回复转换成适合 QQ 的纯文本；超过 `maxBubbles` 条时会把全部内容合并发送（合并后过长再接安全长度切分），不再截断丢弃。`turnTimeoutMs` 是单轮收尾超时（毫秒），默认 `0` 表示关闭，设置正数后才在超过该时间未收到 `turn/end` 时中止等待。
+- `reply`：单条消息长度、最大气泡数、是否把 Markdown 回复转换成适合 QQ 的纯文本。原始文本按行分块后超过 `maxBubbles` 条时，按「长回复渲染图片」处理；若渲染不可用或失败，则把全部内容合并成文字发送（合并后过长再按安全长度切分），不再截断丢弃。`turnTimeoutMs` 是单轮收尾超时（毫秒），默认 `0` 表示关闭，设置正数后才在超过该时间未收到 `turn/end` 时中止等待。
 - `randomWake`：随机静默唤醒参数，详见下文。
 - `persona`、`workspaceRoot`、`personasRoot`、`stickers.dir`：按需覆盖默认的人设、工作区和表情目录。
 - `stickerEmbed`：配置 `node` 与 `script` 后启用表情向量检索；使用默认配置时采用关键词检索。
@@ -204,6 +209,21 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 - 可覆盖的配置段：`access`、`quietHours`、`delays`、`context`、`reply`、`wake`、`randomWake`；对象字段按层合并，数组字段整体替换，未写字段沿用公共值。
 - `onebot`、`persona`、`workspaceRoot`、`personasRoot`、`stickers` 等连接与路径配置保持全局，不随工作区变化。
 - 修改后下一轮消息/唤醒立即生效；工作区没有 `dsh-qq.json` 时不产生额外配置影响。
+
+### 长回复渲染图片
+
+QQ 普通气泡不渲染 Markdown，而把一大段 `#`、表格、代码块原样发出去又难读。模型回复在发送前先按行分块（`splitLines`，宽度 `reply.chunkChars`）：
+
+- 分块数不超过 `reply.maxBubbles`：照常按气泡发送文字；`reply.plainMarkdown` 控制文字是否洗成纯文本（默认 `true`，引用回复、链接保留可读文本）。
+- 分块数超过 `reply.maxBubbles`：视为工作型长回复，把**原始 Markdown**（不洗）交给 `markdown-it` 转成 HTML，再由本机 Chrome / Edge 无头模式（CDP）截图成多张 PNG，通过 `send_image` 直接以图片消息发出。DSH 会话里的原始回复不受影响。
+
+渲染细节：
+
+- 页面宽 `820px`，正文 `24px`、行高 `1.66`，标题/代码/表格都有对应排版；中文笔画在小图上容易糊，所以字大、单图矮。
+- 每张图高度封顶约 `1100px`，按顶层内容块分页，不在段落中间断开；单个超长元素（超长代码块、大表格）按页高切片。
+- 浏览器查找顺序：环境变量 `DSH_QQ_BROWSER` → Windows 的 Chrome → Edge（也会在 `PATH` 找 `chrome.exe`/`msedge.exe`）；macOS / Linux 同理。
+- 找不到浏览器、渲染超时或一张都没发出去时，自动回退到合并文字发送；渲染出的 PNG 保存在系统临时目录 `dsh-qq-rendered/`，3 天后清理。
+- 触发判断用原始文本的分块数，不是清洗后的文本长度；`maxBubbles` 设为 `0` 可关闭图片渲染。
 
 ## 工具
 

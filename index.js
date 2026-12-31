@@ -1,5 +1,6 @@
 import path from 'node:path'
 import os from 'node:os'
+import { pathToFileURL } from 'node:url'
 import { ChatBridge } from './lib/chat.mjs'
 import { MessageBuffer, formatLine } from './lib/buffer.mjs'
 import { Captioner } from './lib/caption.mjs'
@@ -9,6 +10,7 @@ import { OneBot } from './lib/onebot.mjs'
 import { Stickers, toBase64File } from './lib/stickers.mjs'
 import { makeEmbedder } from './lib/embed.mjs'
 import { toPlainText } from './lib/plain.mjs'
+import { renderMarkdownImages } from './lib/render.mjs'
 import { downloadInboundFile, detectInboundFileKind } from './lib/inbox.mjs'
 import { renderCardSegment } from './lib/cards.mjs'
 import { faceSafeCut, faceText } from './lib/faces.mjs'
@@ -153,12 +155,11 @@ function mentionsMe(post, selfUin) {
 
 const MERGED_BUBBLE_CHARS = 3500
 
-export function chunksOf(text, size, max) {
+/** 按行切成气泡（「一句一条」），单行超长再按字数切；不做合并。 */
+export function splitLines(text, size) {
     const clean = String(text ?? '').trim()
     if (clean === '') return []
     const width = Math.max(1, Number(size) || 0)
-    const limit = Math.max(1, Number(max) || 0)
-    // 先按行分条（「一句一条」），单行超长再按字数切。
     const parts = []
     for (const line of clean.split(/\r?\n/).map(part => part.trim()).filter(part => part !== '')) {
         if (line.length <= width) { parts.push(line); continue }
@@ -170,6 +171,16 @@ export function chunksOf(text, size, max) {
             rest = rest.slice(cut)
         }
     }
+    return parts
+}
+
+export function chunksOf(text, size, max) {
+    const clean = String(text ?? '').trim()
+    if (clean === '') return []
+    const width = Math.max(1, Number(size) || 0)
+    const limit = Math.max(1, Number(max) || 0)
+    // 先按行分条（「一句一条」），单行超长再按字数切。
+    const parts = splitLines(clean, width)
     if (parts.length <= limit) return parts
     // 超过气泡上限时全部合并发送，不再静默截断；合并后过长再按安全长度切。
     const packed = []
@@ -287,11 +298,7 @@ export function apply(ctx, config = {}) {
 
     let selfUin = Number(knobs.onebot.botUin ?? 0)
 
-    const deliver = async (ref, text) => {
-        // QQ 气泡不认 Markdown：发出去之前洗成纯文本（DSH 界面那边是另一条通道，不受影响）。
-        const localKnobs = knobsFor(ref)
-        const plain = localKnobs.reply?.plainMarkdown === false ? String(text ?? '') : toPlainText(text)
-        const parts = chunksOf(plain, Number(localKnobs.reply?.chunkChars ?? 1200), Number(localKnobs.reply?.maxBubbles ?? 5))
+    const sendTextParts = async (ref, parts) => {
         for (const part of parts) {
             try {
                 await bot.send(ref, part)
@@ -299,6 +306,52 @@ export function apply(ctx, config = {}) {
             }
             catch (error) { log('out: 发送失败', describe(error)) }
         }
+    }
+
+    /**
+     * 工作型长回复（原始分行分块数超过 maxBubbles）不走气泡：用 markdown-it + 本机 Chrome/Edge 无头模式
+     * 渲染成每张不超过约 1100px 高的 PNG 直接发图，避免 QQ 因字太小/图太长看不清。
+     * 渲染失败或一张都没发出去时返回 false，交给文字路径兜底。
+     */
+    const deliverMarkdownImage = async (ref, markdown) => {
+        let files = []
+        try {
+            files = await renderMarkdownImages(markdown, {
+                outputDir: path.join(os.tmpdir(), 'dsh-qq-rendered'),
+                baseHref: `${pathToFileURL(stateDir).href}/`,
+            })
+        } catch (error) {
+            log('out: Markdown 渲染成图片失败，回退文字', describe(error))
+            return false
+        }
+        let sent = 0
+        for (const file of files) {
+            const messageId = await sendImage(ref, file)
+            if (messageId === 0) break
+            sent += 1
+        }
+        if (sent === 0) {
+            log('out: Markdown 图片一张都没发出去，回退文字', `${files.length} 张`)
+            return false
+        }
+        if (sent < files.length) log('out: Markdown 图片发送不完整', `${sent}/${files.length}`)
+        log('out: 长回复已渲染为图片', ref.type, ref.id, `${sent} 张`)
+        return true
+    }
+
+    const deliver = async (ref, text) => {
+        const localKnobs = knobsFor(ref)
+        const raw = String(text ?? '').trim()
+        if (raw === '') return
+        const chunkChars = Number(localKnobs.reply?.chunkChars ?? 1200)
+        const maxBubbles = Number(localKnobs.reply?.maxBubbles ?? 5)
+        // QQ 气泡不认 Markdown：文字路径发出去之前按开关洗成纯文本（DSH 界面那边是另一条通道，不受影响）。
+        const plain = localKnobs.reply?.plainMarkdown === false ? raw : toPlainText(raw)
+        // 原始分行分块数超过气泡上限 → 工作型内容，渲染成图片发（按原始 Markdown，不洗）。
+        if (maxBubbles > 0 && splitLines(raw, chunkChars).length > maxBubbles) {
+            if (await deliverMarkdownImage(ref, raw)) return
+        }
+        await sendTextParts(ref, chunksOf(plain, chunkChars, maxBubbles))
     }
 
     const scheduler = new WakeScheduler({
