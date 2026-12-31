@@ -109,12 +109,17 @@ export function apply(ctx, config = {}) {
         lastSender: (refId) => recentSender.get(String(refId)) ?? '',
         scheduler,
     }
+    // 请求体测量器要早于 ChatBridge / HandoverManager 创建并安装：
+    // 它监听宿主 llm/stream 并用 AsyncLocalStorage 标记 QQ 会话，外层包住 fetch 记录真实 outbound body 字节峰值。
+    // 交给 bridge 后每轮 runTurn 开始清零；交给 handover 后在回合结束时读取本回合峰值用于 7 MiB 阈值判断。
     const requestSize = new RequestSizeMeter()
     requestSize.install(ctx)
     const bridge = new ChatBridge(ctx, (ref) => knobsFor(ref), {
         stickers, sendImage, sendFile, recall, poke, embed, scheduler, requestMeter: requestSize,
         lastSender: (refId) => recentSender.get(String(refId)) ?? '',
     })
+    // HandoverManager 与 bridge 共用同一个 requestSize 实例和串行队列：
+    // 一轮回复结束后由 bridge.turn -> handover.afterTurn 检查阈值；命中后旧窗口整理、归档，再建新窗口接手。
     const handover = new HandoverManager({ ctx, bridge, getKnobs: (ref) => knobsFor(ref), deliver, requestMeter: requestSize })
     bridge.handover = handover
     let sleepWake = null
