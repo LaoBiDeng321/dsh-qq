@@ -1,6 +1,6 @@
 {
   "name": "dsh-qq",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "private": true,
   "description": "QQ 通道插件：在 DSH 宿主进程内接入 OneBot v11，把私聊与群聊映射为独立会话，支持收发消息、文件与表情，以及主动唤醒和群聊互动。",
   "type": "module",

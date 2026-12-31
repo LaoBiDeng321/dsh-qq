@@ -352,9 +352,10 @@ export function apply(ctx, config = {}) {
         const chunkChars = Number(localKnobs.reply?.chunkChars ?? 1200)
         const maxBubbles = Number(localKnobs.reply?.maxBubbles ?? 5)
         // QQ 气泡不认 Markdown：文字路径发出去之前按开关洗成纯文本（DSH 界面那边是另一条通道，不受影响）。
-        const plain = localKnobs.reply?.plainMarkdown === false ? raw : toPlainText(raw)
-        // 原始分行分块数超过气泡上限 → 工作型内容，渲染成图片发（按原始 Markdown，不洗）。
-        if (maxBubbles > 0 && splitLines(raw, chunkChars).length > maxBubbles) {
+        const plainMarkdown = localKnobs.reply?.plainMarkdown !== false
+        const plain = plainMarkdown ? toPlainText(raw) : raw
+        // 长回复图片只在「Markdown 转纯文本」关闭时起效：原始分行分块数超过气泡上限 → 工作型内容，按原始 Markdown 渲染成图片发。
+        if (!plainMarkdown && maxBubbles > 0 && splitLines(raw, chunkChars).length > maxBubbles) {
             if (await deliverMarkdownImage(ref, raw, localKnobs)) return
         }
         await sendTextParts(ref, chunksOf(plain, chunkChars, maxBubbles))

@@ -438,7 +438,7 @@ window.__ModuleLoader__.load({
               h("span", { className: "dsh_qq_hint" }, "条")
             )
           ),
-          h(Row, { label: "Markdown 转纯文本", hint: "开启后去掉 Markdown 标记再分段发送", error: field_hint("reply.plainMarkdown") },
+          h(Row, { label: "Markdown 转纯文本", hint: "开启后去掉 Markdown 标记再分段发送，下面的长回复图片不生效；关闭后保留 Markdown，长回复才会渲染成图片", error: field_hint("reply.plainMarkdown") },
             h("div", { className: "dsh_qq_inline" },
               h(Switch, { checked: draft.reply.plainMarkdown, label: "Markdown 转纯文本", onChange: value => patch("reply", "plainMarkdown", value) }),
               h("span", { className: "dsh_qq_inline_text" }, draft.reply.plainMarkdown ? "已开启" : "已关闭")
@@ -465,7 +465,13 @@ window.__ModuleLoader__.load({
           )
         ),
 
-        h(Section, { title: "长回复图片", desc: "超过最大气泡数的回复会渲染成图片发到 QQ；这里设置图片的主题与排版。保存后约 5 秒内热加载生效。", },
+        h(Section, { title: "长回复图片", desc: "关闭「Markdown 转纯文本」后，超过最大气泡数的回复会渲染成图片发到 QQ；这里设置开关与图片的主题、排版。保存后约 5 秒内热加载生效。", },
+          h(Row, { label: "Markdown 转纯文本", hint: "开启后去掉 Markdown 标记再分段发送，本区图片设置不生效；关闭后保留 Markdown，长回复才会渲染成图片", error: field_hint("reply.plainMarkdown") },
+            h("div", { className: "dsh_qq_inline" },
+              h(Switch, { checked: draft.reply.plainMarkdown, label: "Markdown 转纯文本", onChange: value => patch("reply", "plainMarkdown", value) }),
+              h("span", { className: "dsh_qq_inline_text" }, draft.reply.plainMarkdown ? "已开启（仅纯文本）" : "已关闭（图片生效）")
+            )
+          ),
           h(Row, { label: "主题预设", hint: "浅色白底，深色黑底；只换配色，排版一致", error: field_hint("render.theme") },
             h("div", { className: "dsh_qq_theme_row", role: "radiogroup", "aria-label": "主题预设" },
               RENDER_THEMES.map(option => h("button", {

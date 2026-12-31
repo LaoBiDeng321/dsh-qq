@@ -1,6 +1,6 @@
 # dsh-qq
 
-[![Version](https://img.shields.io/badge/version-0.1.22-blue?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.1.23-blue?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![OneBot](https://img.shields.io/badge/OneBot-v11-00A8E8?style=flat-square)](https://onebot.dev)
 [![QQ](https://img.shields.io/badge/IM-QQ-12B7F5?style=flat-square&logo=tencentqq&logoColor=white)](https://qq.com)
@@ -217,8 +217,8 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 
 QQ 普通气泡不渲染 Markdown，而把一大段 `#`、表格、代码块原样发出去又难读。模型回复在发送前先按行分块（`splitLines`，宽度 `reply.chunkChars`）：
 
-- 分块数不超过 `reply.maxBubbles`：照常按气泡发送文字；`reply.plainMarkdown` 控制文字是否洗成纯文本（默认 `true`，引用回复、链接保留可读文本）。
-- 分块数超过 `reply.maxBubbles`：视为工作型长回复，把**原始 Markdown**（不洗）交给 `markdown-it` 转成 HTML，再由本机 Chrome / Edge 无头模式（CDP）截图成多张 PNG，通过 `send_image` 直接以图片消息发出。DSH 会话里的原始回复不受影响。
+- `reply.plainMarkdown`（默认 `true`）是总开关：开启时所有文字回复都洗成纯文本再按气泡发，长回复图片整块不生效。
+- 关闭 `reply.plainMarkdown` 后：分块数不超过 `reply.maxBubbles` 的照常按气泡发送 Markdown 原文；分块数超过 `reply.maxBubbles` 的视为工作型长回复，把**原始 Markdown**交给 `markdown-it` 转成 HTML，再由本机 Chrome / Edge 无头模式（CDP）截图成多张 PNG，通过 `send_image` 直接以图片消息发出。DSH 会话里的原始回复不受影响。
 
 渲染细节：
 
@@ -226,7 +226,7 @@ QQ 普通气泡不渲染 Markdown，而把一大段 `#`、表格、代码块原�
 - 开启分页时每张图高度默认封顶约 `1100px`，按标题分节整节打包：同一节的标题和正文留在同一张图里，整节放不下才换页；某一节本身超过页高时才退回按块拆，单个超长元素（超长代码块、大表格）按页高切片。关闭分页（`render.paginate: false`）则整篇渲染成一张长图。
 - 浏览器查找顺序：环境变量 `DSH_QQ_BROWSER` → Windows 的 Chrome → Edge（也会在 `PATH` 找 `chrome.exe`/`msedge.exe`）；macOS / Linux 同理。
 - 找不到浏览器、渲染超时或一张都没发出去时，自动回退到合并文字发送；渲染出的 PNG 保存在系统临时目录 `dsh-qq-rendered/`，3 天后清理。
-- 触发判断用原始文本的分块数，不是清洗后的文本长度；`maxBubbles` 设为 `0` 可关闭图片渲染。
+- 触发判断用原始文本的分块数，不是清洗后的文本长度；`maxBubbles` 设为 `0` 可关闭图片渲染；`reply.plainMarkdown` 开启时图片渲染也不生效。
 
 ## 工具
 
