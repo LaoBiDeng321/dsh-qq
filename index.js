@@ -606,6 +606,17 @@ export function apply(ctx, config = {}) {
         try {
             if (post === null || typeof post !== 'object') return
             if (post.post_type !== 'notice' && post.post_type !== 'request') return
+            // 对方正在输入/讲话（SnowLuma 私聊 notify/input_status）：不是唤醒事件，不进上下文，
+            // 只用来把私聊积攒计时往后推，等对方停手后再重新计 privateGapMs。
+            if (post.post_type === 'notice' && post.notice_type === 'notify' && post.sub_type === 'input_status') {
+                const peer = String(post.user_id ?? '')
+                if (peer === '' || peer === String(selfUin)) return
+                const ref = { type: 'private', id: peer, name: '' }
+                const localKnobs = knobsFor(ref)
+                if (!(localKnobs.access.owners ?? []).map(String).includes(peer)) return
+                messageBuffer.noteInputStatus(ref, post.event_type)
+                return
+            }
             const key = eventKey(post)
             if (key === '') return
             // 自己戳别人也会收到 notice，不能当成别人来戳我，否则自己触发自己。

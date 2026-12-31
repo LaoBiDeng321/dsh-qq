@@ -441,6 +441,9 @@ window.__ModuleLoader__.load({
           h(Row, { label: "私聊积攒时间", hint: "连续私聊消息合并前等待的间隔，单位毫秒", error: field_hint("wake.privateGapMs") },
             h(Input, { type: "number", value: draft.wake.privateGapMs, bad: bad("wake.privateGapMs"), ariaLabel: "私聊积攒时间毫秒", onChange: value => patch("wake", "privateGapMs", value) })
           ),
+          h(Row, { label: "输入状态顺延", hint: "对方正在输入/讲话时积攒计时往后推；超过这个时长没有新状态就当作停止输入并重新计时，单位毫秒", error: field_hint("wake.inputStatusTtlMs") },
+            h(Input, { type: "number", value: draft.wake.inputStatusTtlMs, bad: bad("wake.inputStatusTtlMs"), ariaLabel: "输入状态顺延毫秒", onChange: value => patch("wake", "inputStatusTtlMs", value) })
+          ),
           h(Row, { label: "表情提示阈值", hint: "同一会话连续多少条未发图后提示模型考虑发图；0 关闭", error: field_hint("wake.stickerHintAfter") },
             h(Input, { type: "number", value: draft.wake.stickerHintAfter, bad: bad("wake.stickerHintAfter"), ariaLabel: "表情提示阈值", onChange: value => patch("wake", "stickerHintAfter", value) })
           ),
