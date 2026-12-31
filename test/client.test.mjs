@@ -129,6 +129,19 @@ test('QQ config offers a system-following render theme', () => {
   assert.match(client, /if \(name === "system"\)[\s\S]*?h\("rect"/)
 })
 
+test('QQ config shows the plugin header with version, description and GitHub link', () => {
+  assert.match(client, /function Hero\(\{ plugin \}\)/)
+  assert.match(client, /h\("header", \{ className: "dsh_qq_hero" \}/)
+  assert.match(client, /h\("h2", \{ className: "dsh_qq_hero_title" \}, plugin\.name \|\| "dsh-qq"\)/)
+  assert.match(client, /`v\$\{plugin\.version\}`/)
+  assert.match(client, /plugin\.description \? h\("p", \{ className: "dsh_qq_hero_desc" \}, plugin\.description\)/)
+  assert.match(client, /"喜欢的话点个 Star 吧"/)
+  assert.match(client, /function GithubIcon\(\)/)
+  assert.match(client, /href: repository,[\s\S]*?target: "_blank",[\s\S]*?rel: "noopener noreferrer"/)
+  assert.match(client, /h\(Hero, \{ plugin: data\.plugin \|\| \{\} \}\)/)
+  assert.equal(client.includes(manifest.version), false)
+})
+
 test('QQ config exposes prompt injection switches for time, chat type and identity', () => {
   assert.match(client, /promptInjection: \{ \.\.\.v\.promptInjection \}/)
   assert.match(client, /h\(Section, \{ title: "提示词注入" \}/)
