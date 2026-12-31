@@ -538,8 +538,7 @@ export function apply(ctx, config = {}) {
     }
 
     /** @ 段只带 QQ 号：查一次群名片/昵称（自己的用登录昵称），按「房间 + QQ」缓存。 */
-    const atNameCache = new Map()
-    const resolveAtName = async (post, qq) => {
+    const atNameCache = new Map()    const resolveAtName = async (post, qq) => {
         const roomKey = post.message_type === 'group' ? `g:${post.group_id}` : 'private'
         const cacheKey = `${roomKey}:${qq}`
         if (atNameCache.has(cacheKey)) return atNameCache.get(cacheKey)
@@ -563,6 +562,22 @@ export function apply(ctx, config = {}) {
         catch (error) { log('at: 取昵称失败', qq, describe(error)) }
         if (name !== '') atNameCache.set(cacheKey, name)
         return name
+    }
+
+    /** 事件行里的身份：把戳一戳涉及的 QQ 号解析成「名字」，查不到就不标注，保留裸号。 */
+    const resolveEventNames = async (ref, post) => {
+        const ids = new Set()
+        for (const field of ['sender_id', 'target_id', 'user_id']) {
+            if (post?.[field]) ids.add(String(post[field]))
+        }
+        // resolveAtName 只看 message_type / group_id，用房间 ref 伪造一个消息壳即可复用缓存与分支。
+        const pseudo = { message_type: ref.type === 'group' ? 'group' : 'private', group_id: ref.id }
+        const map = new Map()
+        for (const id of ids) {
+            const name = await resolveAtName(pseudo, id)
+            if (name !== '') map.set(id, name)
+        }
+        return map
     }
 
     /** 取文件下载直链；事件里没带 url 就回查一次 get_msg（有的实现只在历史消息里给链接）。 */
@@ -740,7 +755,10 @@ export function apply(ctx, config = {}) {
             let ref = plan.ref
             if (ref.type === 'group') ref = await resolveGroupRef(ref.id, ref.name)
             const when = Number(post.time) > 0 ? Number(post.time) * 1000 : now
-            const detail = describeEvent(post).replace(/^\[\d{2}:\d{2}\]\s*/, '')
+            // 戳一戳事件的主角是两个 QQ 号，注入前解析成「名字(ID)」，模型不用对着裸号猜人。
+            const pokeNames = key === 'notify/poke' ? await resolveEventNames(ref, post) : null
+            const detail = describeEvent(post, pokeNames && (id => pokeNames.get(id) ?? ''))
+                .replace(/^\[\d{2}:\d{2}\]\s*/, '')
             const line = formatLine(ref, 'QQ 事件', detail, when)
 
             if (plan.wake) {

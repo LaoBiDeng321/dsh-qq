@@ -59,6 +59,15 @@ test('戳一戳事件键、描述与消息格式一致', () => {
     assert.match(describeEvent(privatePoke), /10001 戳了戳 10002/)
 })
 
+test('戳一戳描述带名字解析时显示名字(ID)，查不到保留裸号', () => {
+    const nameOf = id => ({ 10001: '二尾灵猫', 10002: '肥鱼' })[String(id)] ?? ''
+    assert.match(describeEvent(groupPoke, nameOf), /二尾灵猫\(10001\) 戳了戳 肥鱼\(10002\)（戳了戳 脑袋）/)
+    // 只有 sender 有名字：target 保留裸号
+    assert.match(describeEvent(groupPoke, id => (String(id) === '10001' ? '二尾灵猫' : '')), /二尾灵猫\(10001\) 戳了戳 10002/)
+    // 不传 nameOf 时保持原样（裸号）
+    assert.match(describeEvent(groupPoke), /10001 戳了戳 10002（戳了戳 脑袋）/)
+})
+
 test('自己发起的戳一戳不回环触发，别人戳的不会被过滤', () => {
     assert.equal(isSelfPoke(groupPoke, 10002), false)
     assert.equal(isSelfPoke({ ...groupPoke, user_id: 10002 }, 10002), true)
