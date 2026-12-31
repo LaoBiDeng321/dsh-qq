@@ -137,14 +137,57 @@ test('plainMarkdown 开启时列表仍走纯文本，不渲染图片', async () 
     finally { cleanup(s.dir) }
 })
 
-test('代码块里的列表标记不会触发图片渲染', async () => {
+test('代码块直接触发图片渲染，单条也转图', async () => {
     const s = listOutbound({ reply: { maxBubbles: 10 } })
     try {
-        await s.outbound.deliver({ type: 'private', id: '10001' }, '```\n- 代码内容\n1. 代码序号\n```')
-        assert.equal(s.renders.length, 0)
-        assert.equal(s.sent.length, 4)
+        const markdown = '```\n- 代码内容\n1. 代码序号\n```'
+        await s.outbound.deliver({ type: 'private', id: '10001' }, markdown)
+        assert.equal(s.renders.length, 1)
+        assert.equal(s.renders[0].markdown, markdown)
+        assert.equal(s.sent.length, 0)
+        assert.equal(s.calls.length, 1)
+        assert.equal(s.calls[0].params.message[0].type, 'image')
     }
     finally { cleanup(s.dir) }
+})
+
+test('表格直接触发图片渲染，短表格也转图', async () => {
+    const cases = [
+        '| 名称 | 状态 |\n| --- | --- |\n| 会话 | 正常 |',
+        '名称 | 状态\n--- | ---\n会话 | 正常',
+        '| 名称 | 状态 |\n| :--- | ---: |\n| 会话 | 正常 |',
+    ]
+    for (const markdown of cases) {
+        const s = listOutbound({ reply: { maxBubbles: 10 } })
+        try {
+            await s.outbound.deliver({ type: 'private', id: '10001' }, markdown)
+            assert.equal(s.renders.length, 1)
+            assert.equal(s.renders[0].markdown, markdown)
+            assert.equal(s.sent.length, 0)
+            assert.equal(s.calls.length, 1)
+            assert.equal(s.calls[0].params.message[0].type, 'image')
+        }
+        finally { cleanup(s.dir) }
+    }
+})
+
+test('行内代码、加粗、斜体保持文字气泡，不渲染图片', async () => {
+    const cases = [
+        '用 `npm test` 就能跑。',
+        '行内代码 ```code``` 不算代码块。',
+        '**加粗** 和 *斜体* 保持文字气泡。',
+        '__加粗__ 和 _斜体_ 也保持文字气泡。',
+    ]
+    for (const markdown of cases) {
+        const s = listOutbound({ reply: { maxBubbles: 10 } })
+        try {
+            await s.outbound.deliver({ type: 'private', id: '10001' }, markdown)
+            assert.equal(s.renders.length, 0, markdown)
+            assert.equal(s.calls.length, 0, markdown)
+            assert.equal(s.sent.length, 1, markdown)
+        }
+        finally { cleanup(s.dir) }
+    }
 })
 
 test('不含列表但分块数超过 maxBubbles 的长回复仍按原规则渲染图片', async () => {
