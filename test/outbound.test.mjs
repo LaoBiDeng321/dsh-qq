@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { ChatBridge, OUTBOUND_KEY } from '../lib/chat/chat.mjs'
+import { createOutbound } from '../lib/chat/outbound.mjs'
 
 function tempDir() { return fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-qq-outbound-')) }
 function cleanup(dir) { try { fs.rmSync(dir, { recursive: true, force: true }) } catch { /* ignore */ } }
@@ -62,4 +63,97 @@ test('send_image 拿不到 message_id 时不再回 ok:true', async () => {
         assert.match(result.note, /没拿到消息 ID/)
     }
     finally { cleanup(dir) }
+})
+
+function listOutbound({ reply = {}, render = {} } = {}) {
+    const dir = tempDir()
+    const imageFile = path.join(dir, 'rendered.png')
+    fs.writeFileSync(imageFile, 'fake-png')
+    const renders = []
+    const sent = []
+    const calls = []
+    const knobs = {
+        reply: { chunkChars: 1200, maxBubbles: 3, plainMarkdown: false, ...reply },
+        render: { theme: 'light', width: 820, maxPageHeight: 1100, fontSize: 24, paginate: true, paginateMode: 'strict', ...render },
+    }
+    const outbound = createOutbound({
+        bot: {
+            send: async (ref, text) => { sent.push(text) },
+            call: async (action, params) => {
+                calls.push({ action, params })
+                return { message_id: calls.length }
+            },
+        },
+        stateDir: dir,
+        knobsFor: () => knobs,
+        renderImage: async (markdown, options) => {
+            renders.push({ markdown, options })
+            return [imageFile]
+        },
+    })
+    return { dir, imageFile, renders, sent, calls, knobs, outbound }
+}
+
+test('短有序/无序列表无论分成几条消息都整段渲染为图片发送', async () => {
+    const cases = [
+        '- 第一点：浏览器里看一眼\n- 第二点：再去回复消息',
+        '1. 第一步\n2. 第二步\n3. 第三步',
+        '1、先整理笔记\n2、再核对交接',
+    ]
+    for (const markdown of cases) {
+        const s = listOutbound()
+        try {
+            await s.outbound.deliver({ type: 'private', id: '10001' }, markdown)
+            assert.equal(s.renders.length, 1)
+            assert.equal(s.renders[0].markdown, markdown)
+            assert.equal(s.sent.length, 0, '命中列表后不应再发文字气泡')
+            assert.equal(s.calls.length, 1)
+            assert.equal(s.calls[0].action, 'send_private_msg')
+            assert.equal(s.calls[0].params.message[0].type, 'image')
+        }
+        finally { cleanup(s.dir) }
+    }
+})
+
+test('普通短文本照常走文字气泡，不走图片渲染', async () => {
+    const s = listOutbound()
+    try {
+        await s.outbound.deliver({ type: 'private', id: '10001' }, '刚重启完，一切正常。\n有别的需要再告诉我。')
+        assert.equal(s.renders.length, 0)
+        assert.equal(s.calls.length, 0)
+        assert.equal(s.sent.length, 2)
+    }
+    finally { cleanup(s.dir) }
+})
+
+test('plainMarkdown 开启时列表仍走纯文本，不渲染图片', async () => {
+    const s = listOutbound({ reply: { plainMarkdown: true } })
+    try {
+        await s.outbound.deliver({ type: 'private', id: '10001' }, '- 第一点\n- 第二点')
+        assert.equal(s.renders.length, 0)
+        assert.equal(s.calls.length, 0)
+        assert.equal(s.sent.length, 2)
+    }
+    finally { cleanup(s.dir) }
+})
+
+test('代码块里的列表标记不会触发图片渲染', async () => {
+    const s = listOutbound({ reply: { maxBubbles: 10 } })
+    try {
+        await s.outbound.deliver({ type: 'private', id: '10001' }, '```\n- 代码内容\n1. 代码序号\n```')
+        assert.equal(s.renders.length, 0)
+        assert.equal(s.sent.length, 4)
+    }
+    finally { cleanup(s.dir) }
+})
+
+test('不含列表但分块数超过 maxBubbles 的长回复仍按原规则渲染图片', async () => {
+    const s = listOutbound()
+    try {
+        await s.outbound.deliver({ type: 'private', id: '10001' }, '第一行\n第二行\n第三行\n第四行')
+        assert.equal(s.renders.length, 1)
+        assert.equal(s.sent.length, 0)
+        assert.equal(s.calls.length, 1)
+    }
+    finally { cleanup(s.dir) }
 })
