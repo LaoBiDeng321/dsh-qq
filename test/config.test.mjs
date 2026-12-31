@@ -139,6 +139,27 @@ test('defaults work without config and caption.cwd empty clears raw field', () =
   assert.deepEqual(fresh.values.wake.sleep, { enabled: true, bedBeforeMinutes: 5, wakeAfterMinutes: 1 })
 })
 
+test('render settings have defaults, save partially and reject out-of-range values', () => {
+  const dir = workspace({ onebot: { url: 'ws://127.0.0.1:3001/', botUin: '10001' } })
+  const defaults = read_config(dir, {})
+  assert.deepEqual(defaults.values.render, { theme: 'light', width: 820, maxPageHeight: 1100, fontSize: 24 })
+  const saved = save_config(dir, { render: { theme: 'dark', fontSize: 30 } }, {})
+  assert.deepEqual(saved.values.render, { theme: 'dark', width: 820, maxPageHeight: 1100, fontSize: 30 })
+  // 再存一次别的字段，render 已保存的值不能被冲回默认
+  const again = save_config(dir, { reply: { chunkChars: 900 } }, {})
+  assert.equal(again.values.render.theme, 'dark')
+  assert.equal(again.values.render.fontSize, 30)
+  // 文件里的坏值读出时回退默认，校验时明确报错
+  const bad_dir = workspace({ render: { theme: 'neon', width: 'x', maxPageHeight: 99999, fontSize: 6 } })
+  const fallback = read_config(bad_dir, {})
+  assert.equal(fallback.values.render.theme, 'light')
+  assert.equal(fallback.values.render.width, 820)
+  assert.throws(() => save_config(dir, { render: { theme: 'neon' } }, {}), Config_error)
+  assert.throws(() => save_config(dir, { render: { width: 100 } }, {}), Config_error)
+  assert.throws(() => save_config(dir, { render: { maxPageHeight: 9000 } }, {}), Config_error)
+  assert.throws(() => save_config(dir, { render: { fontSize: 8 } }, {}), Config_error)
+})
+
 test('broken JSON is reported, never overwritten', () => {
   const dir = workspace()
   fs.writeFileSync(path.join(dir, 'config.json'), '{oops', 'utf8')

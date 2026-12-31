@@ -313,12 +313,17 @@ export function apply(ctx, config = {}) {
      * 渲染成每张不超过约 1100px 高的 PNG 直接发图，避免 QQ 因字太小/图太长看不清。
      * 渲染失败或一张都没发出去时返回 false，交给文字路径兜底。
      */
-    const deliverMarkdownImage = async (ref, markdown) => {
+    const deliverMarkdownImage = async (ref, markdown, localKnobs) => {
         let files = []
+        const render = localKnobs?.render ?? {}
         try {
             files = await renderMarkdownImages(markdown, {
                 outputDir: path.join(os.tmpdir(), 'dsh-qq-rendered'),
                 baseHref: `${pathToFileURL(stateDir).href}/`,
+                theme: render.theme,
+                width: render.width,
+                maxPageHeight: render.maxPageHeight,
+                fontSize: render.fontSize,
             })
         } catch (error) {
             log('out: Markdown 渲染成图片失败，回退文字', describe(error))
@@ -349,7 +354,7 @@ export function apply(ctx, config = {}) {
         const plain = localKnobs.reply?.plainMarkdown === false ? raw : toPlainText(raw)
         // 原始分行分块数超过气泡上限 → 工作型内容，渲染成图片发（按原始 Markdown，不洗）。
         if (maxBubbles > 0 && splitLines(raw, chunkChars).length > maxBubbles) {
-            if (await deliverMarkdownImage(ref, raw)) return
+            if (await deliverMarkdownImage(ref, raw, localKnobs)) return
         }
         await sendTextParts(ref, chunksOf(plain, chunkChars, maxBubbles))
     }

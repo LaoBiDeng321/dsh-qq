@@ -24,6 +24,21 @@ test('buildMarkdownHtml 用 markdown 引擎渲染标题、表格、粗体与代�
     assert.match(html, new RegExp(`width: ${DEFAULT_WIDTH}px`))
 })
 
+test('buildMarkdownHtml 支持浅色/深色两套主题与正文字号，未知主题回退浅色', () => {
+    const light = buildMarkdownHtml('# 标题', { theme: 'light' })
+    const dark = buildMarkdownHtml('# 标题', { theme: 'dark' })
+    assert.match(light, /data-theme="light"/)
+    assert.match(light, /background: #ffffff/)
+    assert.match(dark, /data-theme="dark"/)
+    assert.match(dark, /background: #0d1117/)
+    assert.match(dark, /color: #e6edf3/)
+    assert.ok(!dark.includes('background: #ffffff'))
+    assert.equal(buildMarkdownHtml('# 标题', { theme: 'weird' }), light)
+    const big = buildMarkdownHtml('# 标题', { fontSize: 30 })
+    assert.match(big, /font-size: 30px/)
+    assert.match(buildMarkdownHtml('# 标题', { fontSize: 999 }), /font-size: 40px/)
+})
+
 test('paginateBlocks 按块切页，不超页高', () => {
     const blocks = []
     let y = 40

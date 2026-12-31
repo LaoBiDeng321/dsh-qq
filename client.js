@@ -37,6 +37,12 @@ window.__ModuleLoader__.load({
 .dsh_qq_switch_thumb{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-switch-thumb,#fff);transition:transform .15s}
 .dsh_qq_switch[aria-checked="true"] .dsh_qq_switch_thumb{transform:translateX(16px)}
 .dsh_qq_num{max-width:200px}
+.dsh_qq_theme_row{display:flex;gap:8px}
+.dsh_qq_theme_opt{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:var(--dsw-font-xs-13,13px);cursor:pointer;transition:border-color .12s,color .12s}
+.dsh_qq_theme_opt:hover{border-color:var(--dsw-alias-label-secondary)}
+.dsh_qq_theme_opt[aria-checked="true"]{border-color:var(--dsw-alias-brand-primary);box-shadow:inset 0 0 0 1px var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}
+.dsh_qq_theme_opt:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.dsh_qq_theme_icon{width:16px;height:16px;flex:none;display:block}
 .dsh_qq_banner{padding:8px 16px;border-radius:6px;font-size:var(--dsw-font-xs-13,13px);line-height:1.6;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);margin:0 0 8px;white-space:pre-wrap}
 .dsh_qq_banner_error{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}
 .dsh_qq_banner_success{border-color:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary)}
@@ -76,6 +82,7 @@ window.__ModuleLoader__.load({
         },
         quietHours: { ...v.quietHours },
         reply: { ...v.reply },
+        render: { ...v.render },
         wake: {
           ...v.wake,
           sleep: { ...(v.wake.sleep || {}) },
@@ -103,6 +110,33 @@ window.__ModuleLoader__.load({
         onClick: () => onChange(!checked),
       }, h("span", { className: "dsh_qq_switch_thumb" }));
     }
+
+    function ThemeIcon({ name }) {
+      const common = {
+        className: "dsh_qq_theme_icon",
+        viewBox: "0 0 16 16",
+        width: 16,
+        height: 16,
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.5,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": true,
+      };
+      if (name === "dark") {
+        return h("svg", common, h("path", { d: "M13.6 9.8A5.6 5.6 0 0 1 6.2 2.4a5.6 5.6 0 1 0 7.4 7.4Z" }));
+      }
+      return h("svg", common,
+        h("circle", { cx: 8, cy: 8, r: 2.9 }),
+        h("path", { d: "M8 1.2v1.5M8 13.3v1.5M1.2 8h1.5M13.3 8h1.5M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M12.8 3.2l-1.1 1.1M4.3 11.7l-1.1 1.1" })
+      );
+    }
+
+    const RENDER_THEMES = [
+      { value: "light", label: "浅色" },
+      { value: "dark", label: "深色" },
+    ];
 
     function Row({ label, hint, error, top, children }) {
       return h("div", { className: `dsh_qq_row${top ? " dsh_qq_row_top" : ""}` },
@@ -427,6 +461,39 @@ window.__ModuleLoader__.load({
                     h("span", { className: "dsh_qq_hint" }, "毫秒")
                   )
                 : null
+            )
+          )
+        ),
+
+        h(Section, { title: "长回复图片", desc: "超过最大气泡数的回复会渲染成图片发到 QQ；这里设置图片的主题与排版。保存后约 5 秒内热加载生效。", },
+          h(Row, { label: "主题预设", hint: "浅色白底，深色黑底；只换配色，排版一致", error: field_hint("render.theme") },
+            h("div", { className: "dsh_qq_theme_row", role: "radiogroup", "aria-label": "主题预设" },
+              RENDER_THEMES.map(option => h("button", {
+                key: option.value,
+                type: "button",
+                role: "radio",
+                "aria-checked": draft.render.theme === option.value,
+                className: "dsh_qq_theme_opt",
+                onClick: () => patch("render", "theme", option.value),
+              }, h(ThemeIcon, { name: option.value }), h("span", null, option.label)))
+            )
+          ),
+          h(Row, { label: "图片宽度", hint: "480–1600 像素，默认 820", error: field_hint("render.width") },
+            h("div", { className: "dsh_qq_inline" },
+              h("div", { className: "dsh_qq_num" }, h(Input, { type: "number", value: draft.render.width, bad: bad("render.width"), ariaLabel: "图片宽度像素", onChange: value => patch("render", "width", value) })),
+              h("span", { className: "dsh_qq_hint" }, "px")
+            )
+          ),
+          h(Row, { label: "每张最大高度", hint: "400–3000 像素，默认 1100；超过就按内容块分页", error: field_hint("render.maxPageHeight") },
+            h("div", { className: "dsh_qq_inline" },
+              h("div", { className: "dsh_qq_num" }, h(Input, { type: "number", value: draft.render.maxPageHeight, bad: bad("render.maxPageHeight"), ariaLabel: "每张最大高度像素", onChange: value => patch("render", "maxPageHeight", value) })),
+              h("span", { className: "dsh_qq_hint" }, "px")
+            )
+          ),
+          h(Row, { label: "正文字号", hint: "16–40 像素，默认 24；中文笔画小容易糊，建议不低于 24", error: field_hint("render.fontSize") },
+            h("div", { className: "dsh_qq_inline" },
+              h("div", { className: "dsh_qq_num" }, h(Input, { type: "number", value: draft.render.fontSize, bad: bad("render.fontSize"), ariaLabel: "正文字号像素", onChange: value => patch("render", "fontSize", value) })),
+              h("span", { className: "dsh_qq_hint" }, "px")
             )
           )
         ),
