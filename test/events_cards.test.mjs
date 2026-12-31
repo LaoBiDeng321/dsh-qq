@@ -426,3 +426,56 @@ test('群戳一戳只认戳机器人：戳别人的降级为只记录（poke_tar
     const legacy = decideEvent(groupPoke, knobs, { now: 1000 })
     assert.equal(legacy.wake, true)
 })
+
+test('群事件指向性：主角不是机器人或房间广播一律只记录（not_addressee）', () => {
+    const wideKnobs = { ...knobs, wake: { ...knobs.wake, on: ['notify/poke', 'group_ban', 'group_increase', 'group_msg_emoji_like', 'group_recall'] } }
+    const self = '10002'
+
+    // 表情回应：就算在 wake.on 里也只记录（别人的消息被贴表情，与机器人无关）
+    const reaction = decideEvent({
+        post_type: 'notice', notice_type: 'group_msg_emoji_like',
+        group_id: 20001, user_id: 3826367192, message_id: 100200300, emoji_id: '66',
+        time: 1798548762,
+    }, wideKnobs, { now: 1000, selfUin: self })
+    assert.equal(reaction.wake, false)
+    assert.equal(reaction.reason, 'not_addressee')
+
+    // 有主角的事件：主角是别人才过滤，是机器人就照常唤醒
+    const banOther = decideEvent({
+        post_type: 'notice', notice_type: 'group_ban',
+        group_id: 20001, user_id: 10001, duration: 60, time: 1798548762,
+    }, wideKnobs, { now: 1000, selfUin: self })
+    assert.equal(banOther.wake, false)
+    assert.equal(banOther.reason, 'not_addressee')
+
+    const banMe = decideEvent({
+        post_type: 'notice', notice_type: 'group_ban',
+        group_id: 20001, user_id: 10002, duration: 60, time: 1798548762,
+    }, wideKnobs, { now: 1000, selfUin: self })
+    assert.equal(banMe.wake, true)
+    assert.equal(banMe.reason, 'wake')
+
+    // 入群的是别人：只记录；机器人自己入群：唤醒
+    const joinOther = decideEvent({
+        post_type: 'notice', notice_type: 'group_increase', sub_type: 'approve',
+        group_id: 20001, user_id: 10001, time: 1798548762,
+    }, wideKnobs, { now: 1000, selfUin: self })
+    assert.equal(joinOther.wake, false)
+    assert.equal(joinOther.reason, 'not_addressee')
+
+    // 房间广播：撤回谁的消息都只记录
+    const recall = decideEvent({
+        post_type: 'notice', notice_type: 'group_recall',
+        group_id: 20001, user_id: 10001, message_id: 100200300, time: 1798548762,
+    }, wideKnobs, { now: 1000, selfUin: self })
+    assert.equal(recall.wake, false)
+    assert.equal(recall.reason, 'not_addressee')
+
+    // 不传 selfUin 时不过滤（兼容旧调用）
+    const legacyReaction = decideEvent({
+        post_type: 'notice', notice_type: 'group_msg_emoji_like',
+        group_id: 20001, user_id: 3826367192, message_id: 100200300, emoji_id: '66',
+        time: 1798548762,
+    }, wideKnobs, { now: 1000 })
+    assert.equal(legacyReaction.wake, true)
+})
