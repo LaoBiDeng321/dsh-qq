@@ -538,7 +538,8 @@ export function apply(ctx, config = {}) {
     }
 
     /** @ 段只带 QQ 号：查一次群名片/昵称（自己的用登录昵称），按「房间 + QQ」缓存。 */
-    const atNameCache = new Map()    const resolveAtName = async (post, qq) => {
+    const atNameCache = new Map()
+    const resolveAtName = async (post, qq) => {
         const roomKey = post.message_type === 'group' ? `g:${post.group_id}` : 'private'
         const cacheKey = `${roomKey}:${qq}`
         if (atNameCache.has(cacheKey)) return atNameCache.get(cacheKey)
