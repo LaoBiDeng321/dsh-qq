@@ -12,4 +12,4 @@ vendor/
 .env.*
 cordis.patch.local.yml
 config.local.*
-test-run.log
+test-run.logpnpm-lock.yaml
