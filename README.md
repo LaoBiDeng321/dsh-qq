@@ -1,6 +1,6 @@
 # dsh-qq
 
-[![Version](https://img.shields.io/badge/version-0.1.23-blue?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.1.24-blue?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![OneBot](https://img.shields.io/badge/OneBot-v11-00A8E8?style=flat-square)](https://onebot.dev)
 [![QQ](https://img.shields.io/badge/IM-QQ-12B7F5?style=flat-square&logo=tencentqq&logoColor=white)](https://qq.com)
@@ -237,6 +237,7 @@ QQ 普通气泡不渲染 Markdown，而把一大段 `#`、表格、代码块原�
 | `send_image` | 发送图片到当前 QQ 聊天 |
 | `send_file` | 发送本地文件到当前 QQ 聊天 |
 | `recall_msg` | 撤回机器人自己刚发出的消息 |
+| `poke` | 戳一戳当前聊天里的人（群聊默认戳最近发言的人，私聊戳对方） |
 | `sticker_search` | 在收藏表情库中检索表情 |
 | `sticker_add` | 将图片收入收藏表情库 |
 | `sticker_remove` | 从表情库删除表情 |

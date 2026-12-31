@@ -284,6 +284,16 @@ export function apply(ctx, config = {}) {
         return true
     }
 
+    /** 戳一戳（OneBot send_poke 自动路由：群聊戳成员，私聊戳对方）。 */
+    const poke = async (ref, userId) => {
+        const params = ref.type === 'group'
+            ? { group_id: Number(ref.id), user_id: Number(userId) }
+            : { user_id: Number(userId ?? ref.id) }
+        await bot.call('send_poke', params, 15000)
+        log('out: 戳一戳', ref.type, ref.id, params.user_id)
+        return true
+    }
+
     /** 发一个本地文件（走上传接口，不是消息段）。 */
     const sendFile = async (ref, file, name) => {
         try {
@@ -387,7 +397,10 @@ export function apply(ctx, config = {}) {
             if (reply !== '') await deliver(ref, reply)
         },
     })
-    const bridge = new ChatBridge(ctx, (ref) => knobsFor(ref), { stickers, sendImage, sendFile, recall, embed, scheduler })
+    const bridge = new ChatBridge(ctx, (ref) => knobsFor(ref), {
+        stickers, sendImage, sendFile, recall, poke, embed, scheduler,
+        lastSender: (refId) => recentSender.get(String(refId)) ?? '',
+    })
     let sleepWake = null
     const randomWake = new RandomWakeScheduler({
         stateDir,
@@ -430,6 +443,8 @@ export function apply(ctx, config = {}) {
     const pendingEvents = new PendingEvents(path.join(stateDir, 'pending-events.json'))
     const lastEventWake = new Map()
     const groupNames = new Map()
+    // 每个群最近发言人的 QQ 号：poke 工具默认戳「最近发言的人」，模型不需要知道成员号。
+    const recentSender = new Map()
 
     // 消息节奏：私聊积攒，等用户停手后统一发；群聊触发后与醒着窗口同时起跑，触发消息先进待打包队列，到打包间隔统一打包发送。
     // flush 走自己的串行队列，避免一次发送的多条消息和别的回合抢同一条会话。
@@ -646,6 +661,10 @@ export function apply(ctx, config = {}) {
                 // 群里的普通消息不能直接 return：醒着窗口内要先收进待打包队列，
                 // 窗口外该不该丢由 buffer 的 isAwake 决定（这里只做唤醒/免打扰判定）。
                 if (inQuietHours(localKnobs)) { log('in: 免打扰时段，丢弃', ref.id, text.slice(0, 30)); return }
+
+                if (group && post.user_id !== undefined && String(post.user_id) !== String(selfUin)) {
+                    recentSender.set(String(ref.id), String(post.user_id))
+                }
 
                 const who = post.sender?.card || post.sender?.nickname || String(post.user_id ?? ref.id)
                 const line = formatLine(ref, who, text)
