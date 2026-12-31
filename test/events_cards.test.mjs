@@ -15,7 +15,7 @@ import {
     isSelfPoke,
 } from '../lib/events.mjs'
 import { renderCardSegment, renderJsonCard, renderXmlCard } from '../lib/cards.mjs'
-import { matchedTrigger, renderMessage, segmentText } from '../index.js'
+import { groupWakeDecision, matchedTrigger, renderMessage, segmentText } from '../index.js'
 
 const knobs = {
     access: {
@@ -375,4 +375,45 @@ test('@ 段保留原名：自己用登录昵称，别人用群名片/昵称，�
     assert.equal(segmentText({ type: 'at', data: { qq: '10002' } }, 10002), '@你')
     assert.equal(segmentText({ type: 'at', data: { qq: '10001' } }, 10002), '@10001')
     assert.equal(segmentText({ type: 'at', data: { qq: 'all' } }, 10002, null, names), '@全体成员')
+})
+
+test('群唤醒只认 @机器人：@别人时触发词失效，但仍进上下文', () => {
+    const SELF = '3244817218'
+    const atBot = { type: 'at', data: { qq: SELF } }
+    const atOther = { type: 'at', data: { qq: '10001' } }
+    const atAll = { type: 'at', data: { qq: 'all' } }
+    const text = text => [{ type: 'text', data: { text } }]
+
+    // 被 @ 机器人：一定唤醒（哪怕同时 @ 了别人）
+    assert.equal(groupWakeDecision({ message: [atBot] }, SELF, ''), true)
+    assert.equal(groupWakeDecision({ message: [atBot, atOther] }, SELF, ''), true)
+    // @ 别人：只进上下文，不唤醒——就算消息里带触发词
+    assert.equal(groupWakeDecision({ message: [atOther, text('我没有虐待大肥鱼')] }, SELF, '大肥鱼'), false)
+    assert.equal(groupWakeDecision({ message: [atOther, text('你好')] }, SELF, ''), false)
+    // 没 @ 任何人：触发词命中才唤醒
+    assert.equal(groupWakeDecision({ message: text('大肥鱼出来玩') }, SELF, '大肥鱼'), true)
+    assert.equal(groupWakeDecision({ message: text('大家好') }, SELF, ''), false)
+    // @全体成员不算 @ 别人，触发词照常生效
+    assert.equal(groupWakeDecision({ message: [atAll, text('大肥鱼看看')] }, SELF, '大肥鱼'), true)
+})
+
+test('群戳一戳只认戳机器人：戳别人的降级为只记录（poke_target）', () => {
+    // 戳机器人：唤醒
+    const pokeMe = { ...groupPoke, target_id: 10002 }
+    const wakeMe = decideEvent(pokeMe, knobs, { now: 1000, selfUin: '10002' })
+    assert.equal(wakeMe.wake, true)
+    assert.equal(wakeMe.reason, 'wake')
+
+    // 戳别人：不唤醒，落 PendingEvents 进上下文
+    const wakeOther = decideEvent({ ...groupPoke, target_id: 2116189241 }, knobs, { now: 1000, selfUin: '10002' })
+    assert.equal(wakeOther.wake, false)
+    assert.equal(wakeOther.reason, 'poke_target')
+
+    // 私聊戳一戳不受影响（目标就是对方/机器人二选一）
+    const privateWake = decideEvent(privatePoke, knobs, { now: 1000, selfUin: '10002' })
+    assert.equal(privateWake.wake, true)
+
+    // 不传 selfUin 保持旧行为（兼容旧调用）
+    const legacy = decideEvent(groupPoke, knobs, { now: 1000 })
+    assert.equal(legacy.wake, true)
 })

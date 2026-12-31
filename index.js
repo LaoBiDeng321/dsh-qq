@@ -153,6 +153,25 @@ function mentionsMe(post, selfUin) {
     return segments.some(segment => segment?.type === 'at' && String(segment?.data?.qq ?? '') === String(selfUin))
 }
 
+function mentionsOther(post, selfUin) {
+    const segments = Array.isArray(post.message) ? post.message : []
+    return segments.some(segment => {
+        if (segment?.type !== 'at') return false
+        const qq = String(segment?.data?.qq ?? '')
+        return qq !== 'all' && qq !== String(selfUin)
+    })
+}
+
+/**
+ * 群聊唤醒判定：被 @ 才唤醒；触发词只在消息没有 @ 别人时生效——
+ * 「@某人 大肥鱼怎么了」是说给别人听的，可以进上下文，但不能唤醒机器人。
+ */
+export function groupWakeDecision(post, selfUin, trigger) {
+    if (mentionsMe(post, selfUin)) return true
+    if (mentionsOther(post, selfUin)) return false
+    return trigger !== ''
+}
+
 const MERGED_BUBBLE_CHARS = 3500
 
 /** 按行切成气泡（「一句一条」），单行超长再按字数切；不做合并。 */
@@ -624,7 +643,6 @@ export function apply(ctx, config = {}) {
                 const text = renderMessage(post.message, selfUin, imageIds, replyQuotes, atNames, filePaths)
                 if (text === '') return
                 const trigger = matchedTrigger(localKnobs, text)
-                const addressed = mentionsMe(post, selfUin)
                 // 群里的普通消息不能直接 return：醒着窗口内要先收进待打包队列，
                 // 窗口外该不该丢由 buffer 的 isAwake 决定（这里只做唤醒/免打扰判定）。
                 if (inQuietHours(localKnobs)) { log('in: 免打扰时段，丢弃', ref.id, text.slice(0, 30)); return }
@@ -633,9 +651,9 @@ export function apply(ctx, config = {}) {
                 const line = formatLine(ref, who, text)
                 log('in:', ref.type, ref.id, line.slice(0, 80))
 
-                // 群：只有被 @ / 触发名才算唤醒；唤醒后触发消息先进待打包队列，与醒着窗口同时起跑，
+                // 群：只有被 @（或不含 @ 别人时命中触发名）才算唤醒；唤醒后触发消息先进待打包队列，与醒着窗口同时起跑，
                 //     到打包间隔才统一打包发送，窗口内继续收进打包队列。私聊：消息先积攒，等用户停手后再统一发，不直接发模型。
-                const wake = group && (addressed || trigger !== '')
+                const wake = group && groupWakeDecision(post, selfUin, trigger)
                 randomWake.noteActivity(ref)
                 await messageBuffer.push(ref, { line, imageParts, messageId: post.message_id }, { wake })
             }
@@ -697,6 +715,7 @@ export function apply(ctx, config = {}) {
                 lastWakeAt: lastEventWake.get(roomKey) ?? 0,
                 now,
                 quiet: inQuietHours(localKnobs),
+                selfUin,
             })
             if (plan === null) return
             let ref = plan.ref
