@@ -173,6 +173,18 @@ test('render settings have defaults, save partially and reject out-of-range valu
   assert.throws(() => save_config(dir, { render: { fontSize: 8 } }, {}), Config_error)
 })
 
+test('prompt injection settings default on, save partially and reject non-boolean values', () => {
+  const dir = workspace({ onebot: { url: 'ws://127.0.0.1:3001/', botUin: '10001' } })
+  const defaults = read_config(dir, {})
+  assert.deepEqual(defaults.values.promptInjection, { time: true, chatType: true, identity: true })
+  const saved = save_config(dir, { promptInjection: { time: false, identity: false } }, {})
+  assert.deepEqual(saved.values.promptInjection, { time: false, chatType: true, identity: false })
+  assert.equal(saved.changed.reload_required, false)
+  const again = save_config(dir, { reply: { chunkChars: 900 } }, {})
+  assert.deepEqual(again.values.promptInjection, { time: false, chatType: true, identity: false })
+  assert.throws(() => save_config(dir, { promptInjection: { time: 'no' } }, {}), Config_error)
+})
+
 test('broken JSON is reported, never overwritten', () => {
   const dir = workspace()
   fs.writeFileSync(path.join(dir, 'config.json'), '{oops', 'utf8')

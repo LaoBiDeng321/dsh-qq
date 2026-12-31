@@ -15,6 +15,7 @@ const base = {
     reply: { chunkChars: 1200, maxBubbles: 5, plainMarkdown: true },
     wake: { groupAwakeMs: 120000, sleep: { enabled: true, bedBeforeMinutes: 5 } },
     randomWake: { enabled: true, dailyMax: 2 },
+    promptInjection: { time: true, chatType: true, identity: true },
     persona: 'fish',
     workspaceRoot: '/data/qq-hosts',
 }
@@ -24,6 +25,7 @@ test('工作区配置只覆盖白名单字段，未写字段沿用公共配置�
         reply: { chunkChars: 600 },
         wake: { sleep: { wakeAfterMinutes: 2 } },
         access: { triggerNames: ['肥鱼'] },
+        promptInjection: { time: false },
         onebot: { url: 'ws://evil/' },
         persona: 'other',
         workspaceRoot: '/tmp/other',
@@ -37,6 +39,7 @@ test('工作区配置只覆盖白名单字段，未写字段沿用公共配置�
     assert.equal(merged.wake.sleep.wakeAfterMinutes, 2)
     assert.deepEqual(merged.access.triggerNames, ['肥鱼'])
     assert.deepEqual(merged.access.owners, ['10001'])
+    assert.deepEqual(merged.promptInjection, { time: false, chatType: true, identity: true })
     assert.deepEqual(merged.onebot, base.onebot)
     assert.equal(merged.persona, 'fish')
     assert.equal(merged.workspaceRoot, '/data/qq-hosts')

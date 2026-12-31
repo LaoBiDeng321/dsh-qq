@@ -128,3 +128,12 @@ test('QQ config offers a system-following render theme', () => {
   assert.match(client, /\{ value: "system", label: "跟随系统" \}/)
   assert.match(client, /if \(name === "system"\)[\s\S]*?h\("rect"/)
 })
+
+test('QQ config exposes prompt injection switches for time, chat type and identity', () => {
+  assert.match(client, /promptInjection: \{ \.\.\.v\.promptInjection \}/)
+  assert.match(client, /h\(Section, \{ title: "提示词注入" \}/)
+  for (const [key, label] of [['time', '时间标记'], ['chatType', '聊天类型'], ['identity', '会话身份']]) {
+    assert.match(client, new RegExp(`label: "${label}", error: field_hint\\("promptInjection\\.${key}"\\)`))
+    assert.match(client, new RegExp(`checked: draft\\.promptInjection\\.${key},[\\s\\S]*?patch\\("promptInjection", "${key}", value\\)`))
+  }
+})

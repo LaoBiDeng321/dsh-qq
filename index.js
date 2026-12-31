@@ -129,6 +129,7 @@ export function apply(ctx, config = {}) {
     const scheduler = new WakeScheduler({
         stateDir,
         resolveRef: resolveWakeRef,
+        getKnobs: (ref) => knobsFor(ref),
         wake: async (ref, prompt) => {
             if (bridge.handover?.isActive(ref) === true) return
             const reply = await bridge.turn(ref, prompt)
@@ -543,7 +544,8 @@ export function apply(ctx, config = {}) {
             void (async () => {
                 try {
                     const ref = { type: probe.type === 'group' ? 'group' : 'private', id: String(probe.id ?? '0'), name: '自检' }
-                    const reply = await bridge.turn(ref, with_chat_header(ref, String(probe.text ?? '在吗')))
+                    const promptInjection = knobsFor(ref)?.promptInjection
+                    const reply = await bridge.turn(ref, with_chat_header(ref, String(probe.text ?? '在吗'), Date.now(), promptInjection))
                     log('probe: 回复', reply.slice(0, 200))
                 }
                 catch (error) { log('probe: 失败', describe(error)) }

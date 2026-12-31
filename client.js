@@ -107,6 +107,7 @@ window.__ModuleLoader__.load({
         },
         randomWake: { ...v.randomWake },
         handover: { ...v.handover },
+        promptInjection: { ...v.promptInjection },
         persona: v.persona,
         workspaceRoot: v.workspaceRoot,
         personasRoot: v.personasRoot,
@@ -724,6 +725,18 @@ window.__ModuleLoader__.load({
           ),
           h(Row, { label: "记录事件", top: true },
             h(EventListField, { value: draft.wake.log, onChange: value => patch("wake", "log", value), options: event_options, ariaLabel: "记录事件", error: field_hint("wake.log") })
+          )
+        ),
+
+        h(Section, { title: "提示词注入" },
+          h(Row, { label: "时间标记", error: field_hint("promptInjection.time"), end: true },
+            h(Switch, { checked: draft.promptInjection.time, label: "唤醒提示词时间标记", onChange: value => patch("promptInjection", "time", value) })
+          ),
+          h(Row, { label: "聊天类型", error: field_hint("promptInjection.chatType"), end: true },
+            h(Switch, { checked: draft.promptInjection.chatType, label: "唤醒提示词聊天类型标记", onChange: value => patch("promptInjection", "chatType", value) })
+          ),
+          h(Row, { label: "会话身份", error: field_hint("promptInjection.identity"), end: true },
+            h(Switch, { checked: draft.promptInjection.identity, label: "唤醒提示词会话身份标记", onChange: value => patch("promptInjection", "identity", value) })
           )
         ),
 
