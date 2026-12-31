@@ -12,12 +12,12 @@ window.__ModuleLoader__.load({
 .dsh_qq_hero{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;margin:0 0 8px;padding:8px 0 24px;border-bottom:1px solid var(--dsw-alias-border-l2)}
 .dsh_qq_hero_copy{min-width:0;display:flex;flex-direction:column;gap:8px;flex:1 1 320px}
 .dsh_qq_hero_heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.dsh_qq_hero_title{margin:0;font-size:20px;font-weight:600;line-height:28px;color:var(--dsw-alias-label-primary)}
+.dsh_qq_hero_title{margin:0;font-size:24px;font-weight:600;line-height:32px;color:var(--dsw-alias-label-primary)}
 .dsh_qq_hero_version{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:999px;background:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);font-size:12px;font-weight:400;line-height:1.5;white-space:nowrap}
 .dsh_qq_hero_desc{margin:0;font-size:13px;line-height:1.5;color:var(--dsw-alias-label-secondary)}
-.dsh_qq_hero_actions{display:flex;align-items:center;gap:8px;flex:none}
-.dsh_qq_star_hint{font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary);white-space:nowrap}
-.dsh_qq_github{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary);text-decoration:none;transition:background .12s,border-color .12s}
+.dsh_qq_github{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:112px;padding:16px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);text-decoration:none;transition:background .12s,border-color .12s;flex:none}
+.dsh_qq_github .dsh_qq_icon{width:24px;height:24px}
+.dsh_qq_star_hint{font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary);text-align:center;white-space:nowrap}
 .dsh_qq_github:hover{background:var(--dsw-alias-interactive-bg-hover);border-color:var(--dsw-alias-label-secondary)}
 .dsh_qq_github:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dsh_qq_section{padding:24px 0;border-top:1px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;gap:16px}
@@ -252,16 +252,16 @@ window.__ModuleLoader__.load({
           ),
           plugin.description ? h("p", { className: "dsh_qq_hero_desc" }, plugin.description) : null
         ),
-        h("div", { className: "dsh_qq_hero_actions" },
-          h("span", { className: "dsh_qq_star_hint" }, "喜欢的话点个 Star 吧"),
-          h("a", {
-            className: "dsh_qq_github",
-            href: repository,
-            target: "_blank",
-            rel: "noopener noreferrer",
-            "aria-label": "在 GitHub 打开 dsh-qq 项目",
-            title: "在 GitHub 打开 dsh-qq 项目",
-          }, h(GithubIcon))
+        h("a", {
+          className: "dsh_qq_github",
+          href: repository,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          "aria-label": "在 GitHub 打开 dsh-qq 项目",
+          title: "在 GitHub 打开 dsh-qq 项目",
+        },
+          h(GithubIcon),
+          h("span", { className: "dsh_qq_star_hint" }, "喜欢的话点个 Star 吧")
         )
       );
     }
