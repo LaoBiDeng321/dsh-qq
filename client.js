@@ -141,6 +141,12 @@ window.__ModuleLoader__.load({
         strokeLinejoin: "round",
         "aria-hidden": true,
       };
+      if (name === "system") {
+        return h("svg", common,
+          h("rect", { x: 1.8, y: 2.5, width: 12.4, height: 8.5, rx: 1.2 }),
+          h("path", { d: "M5.5 13.5h5M8 11v2.5" })
+        );
+      }
       if (name === "dark") {
         return h("svg", common, h("path", { d: "M13.6 9.8A5.6 5.6 0 0 1 6.2 2.4a5.6 5.6 0 1 0 7.4 7.4Z" }));
       }
@@ -167,6 +173,7 @@ window.__ModuleLoader__.load({
     const RENDER_THEMES = [
       { value: "light", label: "浅色" },
       { value: "dark", label: "深色" },
+      { value: "system", label: "跟随系统" },
     ];
 
     function ms_to_s(value) {

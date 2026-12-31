@@ -123,3 +123,8 @@ test('QQ config keeps the pagination toggle for long image rendering', () => {
   assert.match(client, /h\("option", \{ value: "strict" \}, "严格原子"\)/)
   assert.match(client, /h\("option", \{ value: "pack_siblings" \}, "紧凑拼页"\)/)
 })
+
+test('QQ config offers a system-following render theme', () => {
+  assert.match(client, /\{ value: "system", label: "跟随系统" \}/)
+  assert.match(client, /if \(name === "system"\)[\s\S]*?h\("rect"/)
+})

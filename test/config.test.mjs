@@ -156,6 +156,9 @@ test('render settings have defaults, save partially and reject out-of-range valu
   const again = save_config(dir, { reply: { chunkChars: 900 } }, {})
   assert.equal(again.values.render.theme, 'dark')
   assert.equal(again.values.render.fontSize, 30)
+  const system = save_config(dir, { render: { theme: 'system' } }, {})
+  assert.equal(system.values.render.theme, 'system')
+  assert.equal(read_config(dir, {}).values.render.theme, 'system')
   // 文件里的坏值读出时回退默认，校验时明确报错
   const bad_dir = workspace({ render: { theme: 'neon', width: 'x', maxPageHeight: 99999, fontSize: 6 } })
   const fallback = read_config(bad_dir, {})

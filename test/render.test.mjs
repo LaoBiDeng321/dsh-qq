@@ -4,7 +4,8 @@ import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { inflateSync } from 'node:zlib'
-import { buildMarkdownHtml, normalizeWidth, paginateBlocks, paginateByHeadings, renderMarkdownImages, resolveBrowserPath, DEFAULT_WIDTH, DEFAULT_MAX_PAGE_HEIGHT, PAGE_PADDING } from '../lib/render/render.mjs'
+import { buildMarkdownHtml, normalizeTheme, normalizeWidth, paginateBlocks, paginateByHeadings, renderMarkdownImages, resolveBrowserPath, resolveTheme, DEFAULT_WIDTH, DEFAULT_MAX_PAGE_HEIGHT, PAGE_PADDING } from '../lib/render/render.mjs'
+import { CdpConnection, launchBrowser, removeDirWithRetry } from '../lib/render/render_browser.mjs'
 import { splitLines } from '../index.js'
 
 function pngSize(bytes) {
@@ -95,6 +96,10 @@ test('buildMarkdownHtml 支持浅色/深色两套主题与正文字号，未知�
     assert.match(dark, /color: #e6edf3/)
     assert.ok(!dark.includes('background: #ffffff'))
     assert.equal(buildMarkdownHtml('# 标题', { theme: 'weird' }), light)
+    assert.equal(normalizeTheme('system'), 'system')
+    assert.equal(resolveTheme('system', false), 'light')
+    assert.equal(resolveTheme('system', true), 'dark')
+    assert.equal(buildMarkdownHtml('# 标题', { theme: 'system' }), light)
     const big = buildMarkdownHtml('# 标题', { fontSize: 30 })
     assert.match(big, /font-size: 30px/)
     assert.match(buildMarkdownHtml('# 标题', { fontSize: 999 }), /font-size: 40px/)
@@ -539,5 +544,36 @@ test('renderMarkdownImages 每张 PNG 四周按主题色留白，且含留白高
         } finally {
             await rm(outputDir, { recursive: true, force: true })
         }
+    }
+})
+
+test('renderMarkdownImages system 主题按系统深浅色输出对应背景', async (t) => {
+    const browserPath = resolveBrowserPath()
+    if (!browserPath) return t.skip('本机没有找到 Chrome / Edge')
+    const outputDir = await mkdtemp(path.join(os.tmpdir(), 'dsh-qq-render-system-'))
+    const probe = await launchBrowser(browserPath, 15000)
+    let prefersDark = false
+    try {
+        const conn = await CdpConnection.connect(probe.wsUrl, 10000)
+        const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank' })
+        const { sessionId } = await conn.send('Target.attachToTarget', { targetId, flatten: true })
+        await conn.send('Page.enable', {}, sessionId)
+        const scheme = await conn.send('Runtime.evaluate', {
+            expression: "matchMedia('(prefers-color-scheme: dark)').matches",
+            returnByValue: true,
+        }, sessionId)
+        prefersDark = scheme?.result?.value === true
+        conn.close()
+    } finally {
+        try { probe.child.kill() } catch { /* ignore */ }
+        await removeDirWithRetry(probe.profileDir)
+    }
+    try {
+        const files = await renderMarkdownImages('# 跟随系统\n\n系统深色时用深色背景，否则用浅色背景。', { outputDir, theme: 'system', maxPageHeight: 400, timeoutMs: 30000 })
+        assert.equal(files.length, 1)
+        const image = pngPixels(await readFile(files[0]))
+        assert.equal(image.pixel(0, 0), prefersDark ? '0d1117' : 'ffffff')
+    } finally {
+        await rm(outputDir, { recursive: true, force: true })
     }
 })
