@@ -68,6 +68,17 @@ test('戳一戳描述带名字解析时显示名字(ID)，查不到保留裸号'
     assert.match(describeEvent(groupPoke), /10001 戳了戳 10002（戳了戳 脑袋）/)
 })
 
+test('表情回应的 emoji_id 转成表情文字名，认不出退回 [表情N]', () => {
+    const reaction = id => ({
+        post_type: 'notice', notice_type: 'group_msg_emoji_like',
+        group_id: 20001, user_id: 3826367192, likes: [{ emoji_id: id, count: 1 }],
+        time: 1798548762,
+    })
+    assert.match(describeEvent(reaction('66')), /贴了表情回应 \[爱心\] ×1/)
+    assert.match(describeEvent(reaction(76)), /贴了表情回应 \[赞\] ×1/)
+    assert.match(describeEvent(reaction(9999)), /贴了表情回应 \[表情9999\] ×1/)
+})
+
 test('自己发起的戳一戳不回环触发，别人戳的不会被过滤', () => {
     assert.equal(isSelfPoke(groupPoke, 10002), false)
     assert.equal(isSelfPoke({ ...groupPoke, user_id: 10002 }, 10002), true)
