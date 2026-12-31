@@ -84,6 +84,34 @@ dsh plugin --profile <profile> add github:LaoBiDeng321/dsh-qq-chat-preset
 
 DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDeng321/dsh-qq-chat-preset`。
 
+### 更新已安装的插件
+
+DSH profile 通过 pnpm 从 GitHub 安装插件，锁文件 `pnpm-lock.yaml` 记录实际使用的提交；仓库目录里的改动不会自动同步到 profile。
+
+更新到默认分支的最新提交：
+
+```bash
+dsh plugin --profile <profile> update dsh-qq
+```
+
+也可以进入 `$DSH_HOME/profiles/<profile>` 目录执行：
+
+```bash
+pnpm update dsh-qq
+```
+
+需要固定版本时，在 profile 的 `package.json` 中写明提交号，再执行上面的更新命令：
+
+```json
+"dsh-qq": "github:LaoBiDeng321/dsh-qq#<commit>"
+```
+
+固定提交后不会自动跟随默认分支；之后更新时先把 `<commit>` 换成新的提交号，再执行更新命令。
+
+不要手工复制文件到 `node_modules/dsh-qq`，也不要手改 `pnpm-lock.yaml`。手动覆盖文件不会更新锁文件，之后安装或更新其他插件时，pnpm 可能把顶层文件还原成锁定的旧提交，却保留新版 `lib/` 目录，导致插件 import 失败、启动日志中没有 `plugin: 启动`，QQ 消息也就不会被处理。
+
+更新后需要重启 DSH，并在 `stateDir/logs/` 中确认出现 `plugin: 启动` 和 `onebot: connected`；如果缺少这两行，先检查 profile 中安装的 `index.js` 能否正常导入。
+
 ## 初次使用
 
 第一次安装时，本机通常还没有状态目录、工作区和人设目录。
