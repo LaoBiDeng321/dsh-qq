@@ -142,9 +142,13 @@ test('defaults work without config and caption.cwd empty clears raw field', () =
 test('render settings have defaults, save partially and reject out-of-range values', () => {
   const dir = workspace({ onebot: { url: 'ws://127.0.0.1:3001/', botUin: '10001' } })
   const defaults = read_config(dir, {})
-  assert.deepEqual(defaults.values.render, { theme: 'light', width: 820, maxPageHeight: 1100, fontSize: 24 })
+  assert.deepEqual(defaults.values.render, { theme: 'light', width: 820, maxPageHeight: 1100, fontSize: 24, paginate: true })
   const saved = save_config(dir, { render: { theme: 'dark', fontSize: 30 } }, {})
-  assert.deepEqual(saved.values.render, { theme: 'dark', width: 820, maxPageHeight: 1100, fontSize: 30 })
+  assert.deepEqual(saved.values.render, { theme: 'dark', width: 820, maxPageHeight: 1100, fontSize: 30, paginate: true })
+  const nopage = save_config(dir, { render: { paginate: false } }, {})
+  assert.equal(nopage.values.render.paginate, false)
+  assert.equal(nopage.values.render.theme, 'dark')
+  assert.throws(() => save_config(dir, { render: { paginate: 'yes' } }, {}), Config_error)
   // 再存一次别的字段，render 已保存的值不能被冲回默认
   const again = save_config(dir, { reply: { chunkChars: 900 } }, {})
   assert.equal(again.values.render.theme, 'dark')

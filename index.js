@@ -324,6 +324,7 @@ export function apply(ctx, config = {}) {
                 width: render.width,
                 maxPageHeight: render.maxPageHeight,
                 fontSize: render.fontSize,
+                paginate: render.paginate,
             })
         } catch (error) {
             log('out: Markdown 渲染成图片失败，回退文字', describe(error))

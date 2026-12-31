@@ -484,7 +484,10 @@ window.__ModuleLoader__.load({
               h("span", { className: "dsh_qq_hint" }, "px")
             )
           ),
-          h(Row, { label: "每张最大高度", hint: "400–3000 像素，默认 1100；超过就按内容块分页", error: field_hint("render.maxPageHeight") },
+          h(Row, { label: "分页", hint: "开启：每张不超过最大高度，按标题整节分页；关闭：整篇渲染成一张长图（QQ 可能压成缩略图）", error: field_hint("render.paginate") },
+            h(Switch, { checked: draft.render.paginate !== false, label: "按标题分页", onChange: value => patch("render", "paginate", value) })
+          ),
+          h(Row, { label: "每张最大高度", hint: "400–3000 像素，默认 1100；仅分页开启时生效", error: field_hint("render.maxPageHeight") },
             h("div", { className: "dsh_qq_inline" },
               h("div", { className: "dsh_qq_num" }, h(Input, { type: "number", value: draft.render.maxPageHeight, bad: bad("render.maxPageHeight"), ariaLabel: "每张最大高度像素", onChange: value => patch("render", "maxPageHeight", value) })),
               h("span", { className: "dsh_qq_hint" }, "px")

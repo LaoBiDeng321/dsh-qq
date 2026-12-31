@@ -139,6 +139,21 @@ function sampleMarkdown() {
     return sections.join('\n\n')
 }
 
+test('renderMarkdownImages 关闭分页时整篇渲染成一张长图', async (t) => {
+    const browserPath = resolveBrowserPath()
+    if (!browserPath) return t.skip('本机没有找到 Chrome / Edge')
+    const outputDir = await mkdtemp(path.join(os.tmpdir(), 'dsh-qq-render-test-'))
+    try {
+        const files = await renderMarkdownImages(sampleMarkdown(), { outputDir, maxPageHeight: 400, paginate: false, timeoutMs: 30000 })
+        assert.equal(files.length, 1)
+        const size = pngSize(await readFile(files[0]))
+        assert.equal(size.width, DEFAULT_WIDTH)
+        assert.ok(size.height > 800, `整篇长图应比页高 400 高得多，实际 ${size.height}`)
+    } finally {
+        await rm(outputDir, { recursive: true, force: true })
+    }
+})
+
 test('renderMarkdownImages 真机渲染：多页 PNG、宽度固定、每张高度受控', async (t) => {
     const browserPath = resolveBrowserPath()
     if (!browserPath) return t.skip('本机没有找到 Chrome / Edge')
