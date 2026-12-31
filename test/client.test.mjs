@@ -146,11 +146,41 @@ test('QQ config shows the plugin header with version, description and GitHub lin
   assert.equal(client.includes(manifest.version), false)
 })
 
-test('QQ config exposes prompt injection switches for time, chat type and identity', () => {
+test('QQ config exposes prompt injection switches under advanced wake message info', () => {
   assert.match(client, /promptInjection: \{ \.\.\.v\.promptInjection \}/)
-  assert.match(client, /h\(Section, \{ title: "提示词注入" \}/)
+  assert.match(client, /title: "高级",/)
+  assert.match(client, /"aria-expanded": advanced_open,/)
+  assert.match(client, /title: "唤醒消息附带信息"/)
   for (const [key, label] of [['time', '时间标记'], ['chatType', '聊天类型'], ['identity', '会话身份']]) {
     assert.match(client, new RegExp(`label: "${label}", error: field_hint\\("promptInjection\\.${key}"\\)`))
     assert.match(client, new RegExp(`checked: draft\\.promptInjection\\.${key},[\\s\\S]*?patch\\("promptInjection", "${key}", value\\)`))
   }
+})
+
+test('QQ config groups settings by user intent with advanced tuning collapsed at the end', () => {
+  const sections = [...client.matchAll(/h\(Section, \{ title: "([^"]+)"/g)].map(match => match[1])
+  assert.deepEqual(sections, ['连接与访问', '回复与图片', '主动行为', '人设与上下文', '表情'])
+  assert.match(client, /h\(Subsection, \{ title: "连接", meta: "需重启", lead: true \}/)
+  assert.match(client, /h\(Subsection, \{ title: "身份与访问控制" \}/)
+  assert.match(client, /h\(Subsection, \{ title: "长回复图片", meta: "使用 Markdown 时生效" \}/)
+  assert.match(client, /title: "免打扰", lead: true/)
+  assert.match(client, /title: "睡前与醒后"/)
+  assert.match(client, /title: "随机唤醒"/)
+  assert.match(client, /title: "事件唤醒"/)
+  assert.match(client, /title: "人设与工作区", lead: true/)
+  assert.match(client, /title: "自动交接"/)
+  assert.match(client, /title: "表情资源"/)
+  assert.match(client, /title: "表情描述"/)
+  assert.match(client, /title: "唤醒节奏", lead: true/)
+  assert.match(client, /title: "等待与检查"/)
+  assert.match(client, /wait_checks_visible \? h\(Subsection, \{ title: "等待与检查" \}/)
+  assert.match(client, /role: "radiogroup", "aria-label": "回复格式"/)
+  assert.match(client, /"aria-checked": draft\.reply\.plainMarkdown !== false,[\s\S]*?"纯文本"/)
+  assert.match(client, /"aria-checked": draft\.reply\.plainMarkdown === false,[\s\S]*?"Markdown"/)
+  assert.match(client, /const markdown_mode = draft\.reply\.plainMarkdown === false/)
+  assert.match(client, /advanced_open \? h\("div", \{ id: "dsh_qq_advanced"/)
+  assert.match(client, /if \(is_advanced_field\(failed_field\)\) set_advanced_open\(true\)/)
+  assert.match(client, /ariaLabel: "群聊唤醒词"/)
+  assert.equal(client.includes('title: "连接与身份"'), false)
+  assert.equal(client.includes('title: "提示词注入"'), false)
 })

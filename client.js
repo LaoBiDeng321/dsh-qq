@@ -25,6 +25,17 @@ window.__ModuleLoader__.load({
 .dsh_qq_section_head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
 .dsh_qq_section_title{margin:0;font-size:14px;font-weight:600;line-height:1.5;color:var(--dsw-alias-label-primary)}
 .dsh_qq_section_meta{font-size:12px;color:var(--dsw-alias-label-secondary);line-height:1.5;text-align:right}
+.dsh_qq_group{display:flex;flex-direction:column;gap:16px;padding-top:16px;border-top:1px solid var(--dsw-alias-border-l2)}
+.dsh_qq_group_lead{padding-top:0;border-top:0}
+.dsh_qq_group_head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+.dsh_qq_group_title{margin:0;font-size:13px;font-weight:600;line-height:1.5;color:var(--dsw-alias-label-primary)}
+.dsh_qq_group_meta{font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary);text-align:right}
+.dsh_qq_advanced{display:flex;flex-direction:column;gap:16px}
+.dsh_qq_disclosure{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;line-height:1.5;cursor:pointer;transition:color .12s}
+.dsh_qq_disclosure:hover{color:var(--dsw-alias-label-primary)}
+.dsh_qq_disclosure:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.dsh_qq_disclosure .dsh_qq_icon{width:12px;height:12px;transition:transform .12s}
+.dsh_qq_disclosure[aria-expanded="true"] .dsh_qq_icon{transform:rotate(180deg)}
 .dsh_qq_row{display:grid;grid-template-columns:minmax(128px,200px) minmax(0,1fr);gap:24px;align-items:center}
 .dsh_qq_row_top{align-items:start}
 .dsh_qq_row_label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;min-height:32px}
@@ -64,6 +75,11 @@ window.__ModuleLoader__.load({
 .dsh_qq_theme_opt:hover{border-color:var(--dsw-alias-label-secondary)}
 .dsh_qq_theme_opt[aria-checked="true"]{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}
 .dsh_qq_theme_opt:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.dsh_qq_segments{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;width:100%}
+.dsh_qq_segment{flex:none;display:flex;align-items:center;justify-content:center;height:32px;padding:0 16px;border-radius:6px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;cursor:pointer;transition:border-color .12s,color .12s}
+.dsh_qq_segment:hover{border-color:var(--dsw-alias-label-secondary)}
+.dsh_qq_segment[aria-checked="true"]{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}
+.dsh_qq_segment:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dsh_qq_icon{width:16px;height:16px;flex:none;display:block}
 .dsh_qq_banner{padding:8px 16px;border-radius:6px;font-size:13px;line-height:1.5;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);margin:0 0 16px;white-space:pre-wrap}
 .dsh_qq_banner_error{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}
@@ -193,6 +209,21 @@ window.__ModuleLoader__.load({
       }, h("path", { d: "M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z" }));
     }
 
+    function ChevronIcon() {
+      return h("svg", {
+        className: "dsh_qq_icon",
+        viewBox: "0 0 16 16",
+        width: 16,
+        height: 16,
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.5,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": true,
+      }, h("path", { d: "M4 6l4 4 4-6" }));
+    }
+
     const RENDER_THEMES = [
       { value: "light", label: "浅色" },
       { value: "dark", label: "深色" },
@@ -232,14 +263,41 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function Section({ title, meta, children }) {
+    function Section({ title, action, meta, children }) {
       return h("section", { className: "dsh_qq_section" },
         h("div", { className: "dsh_qq_section_head" },
           h("h3", { className: "dsh_qq_section_title" }, title),
-          meta ? h("span", { className: "dsh_qq_section_meta" }, meta) : null
+          action || (meta ? h("span", { className: "dsh_qq_section_meta" }, meta) : null)
         ),
         children
       );
+    }
+
+    function Subsection({ title, meta, lead, children }) {
+      return h("div", { className: `dsh_qq_group${lead ? " dsh_qq_group_lead" : ""}` },
+        title ? h("div", { className: "dsh_qq_group_head" },
+          h("h4", { className: "dsh_qq_group_title" }, title),
+          meta ? h("span", { className: "dsh_qq_group_meta" }, meta) : null
+        ) : null,
+        children
+      );
+    }
+
+    const advanced_fields = new Set([
+      "wake.groupAwakeMs",
+      "wake.groupTriggerMs",
+      "wake.privateGapMs",
+      "wake.inputStatusTtlMs",
+      "wake.logDedupeMs",
+      "reply.turnTimeoutMs",
+      "randomWake.tickSeconds",
+      "promptInjection.time",
+      "promptInjection.chatType",
+      "promptInjection.identity",
+    ]);
+
+    function is_advanced_field(name) {
+      return advanced_fields.has(name);
     }
 
     function Hero({ plugin }) {
@@ -426,6 +484,7 @@ window.__ModuleLoader__.load({
       const [field_error, set_field_error] = useState("");
       const [notice, set_notice] = useState(null);
       const [confirm_groups, set_confirm_groups] = useState(null);
+      const [advanced_open, set_advanced_open] = useState(false);
 
       async function load() {
         set_loading(true);
@@ -520,6 +579,8 @@ window.__ModuleLoader__.load({
       const master_invalid = owner_server_bad && (!/^\d{5,12}$/.test(draft.access.master.trim()) || draft.access.master.trim() === "");
       const master_bad = bad("access.master") || master_invalid;
       const whitelist_bad = bad("access.whitelist") || (owner_server_bad && !master_invalid);
+      const markdown_mode = draft.reply.plainMarkdown === false;
+      const wait_checks_visible = Number(draft.reply.turnTimeoutMs) > 0 || draft.randomWake.enabled;
 
       async function save_now() {
         set_saving(true);
@@ -545,7 +606,9 @@ window.__ModuleLoader__.load({
           const payload = await response.json().catch(() => ({}));
           if (!response.ok) {
             set_error(payload.error || `保存失败（HTTP ${response.status}）`);
-            set_field_error(typeof payload.field === "string" ? payload.field : "");
+            const failed_field = typeof payload.field === "string" ? payload.field : "";
+            set_field_error(failed_field);
+            if (is_advanced_field(failed_field)) set_advanced_open(true);
             return;
           }
           set_data(prev => ({
@@ -619,257 +682,298 @@ window.__ModuleLoader__.load({
           role: "status",
         }, notice.text) : null,
 
-        h(Section, { title: "连接与身份", meta: "重启生效" },
-          h(Row, { label: "OneBot 地址", error: field_hint("onebot.url") },
-            h(Input, { value: draft.onebot.url, mono: true, placeholder: "ws://127.0.0.1:3001/", bad: bad("onebot.url"), ariaLabel: "OneBot 地址", onChange: value => patch("onebot", "url", value) })
+        h(Section, { title: "连接与访问" },
+          h(Subsection, { title: "连接", meta: "需重启", lead: true },
+            h(Row, { label: "OneBot 地址", error: field_hint("onebot.url") },
+              h(Input, { value: draft.onebot.url, mono: true, placeholder: "ws://127.0.0.1:3001/", bad: bad("onebot.url"), ariaLabel: "OneBot 地址", onChange: value => patch("onebot", "url", value) })
+            ),
+            h(Row, { label: "机器人 QQ 号", error: field_hint("onebot.botUin") },
+              h(Input, { value: draft.onebot.botUin, mono: true, placeholder: "5–12 位数字", bad: bad("onebot.botUin"), ariaLabel: "机器人 QQ 号", onChange: value => patch("onebot", "botUin", value) })
+            ),
+            h(Row, { label: "OneBot 令牌", error: field_hint("onebot.token") },
+              h("div", { className: `dsh_qq_field${bad("onebot.token") ? " dsh_qq_field_bad" : ""}` },
+                h(Input, {
+                  type: "password",
+                  value: token,
+                  disabled: clear_token,
+                  bare: true,
+                  placeholder: token_placeholder,
+                  ariaLabel: "OneBot 令牌",
+                  onChange: (value) => { clear_messages(); set_token(value); if (value !== "") set_clear_token(false); },
+                }),
+                data.meta.token_in_config ? h("button", {
+                  type: "button",
+                  className: "dsh_qq_field_btn",
+                  "aria-label": clear_token ? "撤销清除令牌" : "清除已保存的令牌",
+                  onClick: toggle_token_clear,
+                }, clear_token ? "撤销" : "清除") : null
+              )
+            )
           ),
-          h(Row, { label: "机器人 QQ 号", error: field_hint("onebot.botUin") },
-            h(Input, { value: draft.onebot.botUin, mono: true, placeholder: "5–12 位数字", bad: bad("onebot.botUin"), ariaLabel: "机器人 QQ 号", onChange: value => patch("onebot", "botUin", value) })
-          ),
-          h(Row, { label: "OneBot 令牌", error: field_hint("onebot.token") },
-            h("div", { className: `dsh_qq_field${bad("onebot.token") ? " dsh_qq_field_bad" : ""}` },
-              h(Input, {
-                type: "password",
-                value: token,
-                disabled: clear_token,
-                bare: true,
-                placeholder: token_placeholder,
-                ariaLabel: "OneBot 令牌",
-                onChange: (value) => { clear_messages(); set_token(value); if (value !== "") set_clear_token(false); },
-              }),
-              data.meta.token_in_config ? h("button", {
-                type: "button",
-                className: "dsh_qq_field_btn",
-                "aria-label": clear_token ? "撤销清除令牌" : "清除已保存的令牌",
-                onClick: toggle_token_clear,
-              }, clear_token ? "撤销" : "清除") : null
+          h(Subsection, { title: "身份与访问控制" },
+            h(Row, { label: "主人 QQ 号", error: master_bad ? error : "" },
+              h(Input, { value: draft.access.master, mono: true, placeholder: "5–12 位数字", bad: master_bad, ariaLabel: "主人 QQ 号", onChange: patch_master })
+            ),
+            h(Row, { label: "个人白名单", top: true },
+              h(ListField, {
+                value: draft.access.whitelist,
+                onChange: value => patch("access", "whitelist", value),
+                placeholder: "输入 QQ 号",
+                ariaLabel: "个人白名单",
+                mono: true,
+                exclude: draft.access.master.trim() === "" ? [] : [draft.access.master.trim()],
+                error: whitelist_bad ? error : "",
+              })
+            ),
+            h(Row, { label: "群白名单", top: true },
+              h(ListField, { value: draft.access.groups, onChange: value => patch("access", "groups", value), placeholder: "输入群号", ariaLabel: "群白名单", mono: true, error: field_hint("access.groups") })
+            ),
+            h(Row, { label: "群聊唤醒词", top: true },
+              h(ListField, { value: draft.access.triggerNames, onChange: value => patch("access", "triggerNames", value), placeholder: "输入唤醒词", ariaLabel: "群聊唤醒词", error: field_hint("access.triggerNames") })
             )
           )
         ),
 
-        h(Section, { title: "访问与触发" },
-          h(Row, { label: "主人 QQ 号", error: master_bad ? error : "" },
-            h(Input, { value: draft.access.master, mono: true, placeholder: "5–12 位数字", bad: master_bad, ariaLabel: "主人 QQ 号", onChange: patch_master })
-          ),
-          h(Row, { label: "个人白名单", top: true },
-            h(ListField, {
-              value: draft.access.whitelist,
-              onChange: value => patch("access", "whitelist", value),
-              placeholder: "输入 QQ 号",
-              ariaLabel: "个人白名单",
-              mono: true,
-              exclude: draft.access.master.trim() === "" ? [] : [draft.access.master.trim()],
-              error: whitelist_bad ? error : "",
-            })
-          ),
-          h(Row, { label: "群白名单", top: true },
-            h(ListField, { value: draft.access.groups, onChange: value => patch("access", "groups", value), placeholder: "输入群号", ariaLabel: "群白名单", mono: true, error: field_hint("access.groups") })
-          ),
-          h(Row, { label: "触发词", top: true },
-            h(ListField, { value: draft.access.triggerNames, onChange: value => patch("access", "triggerNames", value), placeholder: "输入触发词", ariaLabel: "触发词", error: field_hint("access.triggerNames") })
-          )
-        ),
-
-        h(Section, { title: "免打扰" },
-          h(Row, { label: "免打扰", error: field_hint("quietHours.enabled"), end: true },
-            h(Switch, { checked: draft.quietHours.enabled, label: "免打扰开关", onChange: value => patch("quietHours", "enabled", value) })
-          ),
-          draft.quietHours.enabled ? h(Fragment, null,
-            h(Row, { label: "开始时间", error: field_hint("quietHours.start") },
-              h(Input, { type: "time", value: draft.quietHours.start, bad: bad("quietHours.start"), ariaLabel: "免打扰开始时间", onChange: value => patch("quietHours", "start", value) })
+        h(Section, { title: "回复与图片" },
+          h(Subsection, { lead: true },
+            h(Row, { label: "回复格式", error: field_hint("reply.plainMarkdown") },
+              h("div", { className: "dsh_qq_segments", role: "radiogroup", "aria-label": "回复格式" },
+                h("button", {
+                  type: "button",
+                  role: "radio",
+                  "aria-checked": draft.reply.plainMarkdown !== false,
+                  className: "dsh_qq_segment",
+                  onClick: () => patch("reply", "plainMarkdown", true),
+                }, "纯文本"),
+                h("button", {
+                  type: "button",
+                  role: "radio",
+                  "aria-checked": draft.reply.plainMarkdown === false,
+                  className: "dsh_qq_segment",
+                  onClick: () => patch("reply", "plainMarkdown", false),
+                }, "Markdown")
+              )
             ),
-            h(Row, { label: "结束时间", error: field_hint("quietHours.end") },
-              h(Input, { type: "time", value: draft.quietHours.end, bad: bad("quietHours.end"), ariaLabel: "免打扰结束时间", onChange: value => patch("quietHours", "end", value) })
+            h(Row, { label: "单条字数上限", error: field_hint("reply.chunkChars") },
+              h(NumberField, { value: draft.reply.chunkChars, bad: bad("reply.chunkChars"), ariaLabel: "单条字数上限", unit: "字", min: 100, max: 4000, onChange: value => patch("reply", "chunkChars", value) })
+            ),
+            h(Row, { label: "最大气泡数", error: field_hint("reply.maxBubbles") },
+              h(NumberField, { value: draft.reply.maxBubbles, bad: bad("reply.maxBubbles"), ariaLabel: "最大气泡数", unit: "条", min: 1, max: 20, onChange: value => patch("reply", "maxBubbles", value) })
             )
-          ) : null,
-          h(Row, { label: "睡前与醒后唤醒", error: field_hint("wake.sleep.enabled"), end: true },
-            h(Switch, { checked: draft.wake.sleep.enabled, label: "睡前与醒后唤醒", onChange: value => patch_sleep("enabled", value) })
           ),
-          draft.wake.sleep.enabled ? h(Fragment, null,
-            h(Row, { label: "睡前提前", error: field_hint("wake.sleep.bedBeforeMinutes") },
-              h(NumberField, { value: draft.wake.sleep.bedBeforeMinutes, bad: bad("wake.sleep.bedBeforeMinutes"), ariaLabel: "睡前提前分钟", unit: "分钟", min: 0, max: 240, onChange: value => patch_sleep("bedBeforeMinutes", value) })
+          markdown_mode ? h(Subsection, { title: "长回复图片", meta: "使用 Markdown 时生效" },
+            h(Row, { label: "主题预设", error: field_hint("render.theme"), end: true },
+              h("div", { className: "dsh_qq_theme_row", role: "radiogroup", "aria-label": "主题预设" },
+                RENDER_THEMES.map(option => h("button", {
+                  key: option.value,
+                  type: "button",
+                  role: "radio",
+                  "aria-checked": draft.render.theme === option.value,
+                  className: "dsh_qq_theme_opt",
+                  onClick: () => patch("render", "theme", option.value),
+                }, h(ThemeIcon, { name: option.value }), h("span", null, option.label)))
+              )
             ),
-            h(Row, { label: "醒后延迟", error: field_hint("wake.sleep.wakeAfterMinutes") },
-              h(NumberField, { value: draft.wake.sleep.wakeAfterMinutes, bad: bad("wake.sleep.wakeAfterMinutes"), ariaLabel: "醒后延迟分钟", unit: "分钟", min: 0, max: 240, onChange: value => patch_sleep("wakeAfterMinutes", value) })
+            h(Row, { label: "图片宽度", error: field_hint("render.width") },
+              h(NumberField, { value: draft.render.width, bad: bad("render.width"), ariaLabel: "图片宽度像素", unit: "px", min: 480, max: 2400, onChange: value => patch("render", "width", value) })
+            ),
+            h(Row, { label: "分页", error: field_hint("render.paginate"), end: true },
+              h(Switch, { checked: draft.render.paginate !== false, label: "分页", onChange: value => patch("render", "paginate", value) })
+            ),
+            draft.render.paginate !== false ? h(Row, { label: "分页方式", error: field_hint("render.paginateMode") },
+              h("select", {
+                className: "dsh_qq_input dsh_qq_input_bare dsh_qq_select",
+                value: draft.render.paginateMode === "pack_siblings" ? "pack_siblings" : "strict",
+                "aria-label": "分页方式",
+                onChange: event => patch("render", "paginateMode", event.target.value),
+              },
+                h("option", { value: "strict" }, "严格原子"),
+                h("option", { value: "pack_siblings" }, "紧凑拼页")
+              )
+            ) : null,
+            draft.render.paginate !== false ? h(Row, { label: "每张最大高度", error: field_hint("render.maxPageHeight") },
+              h(NumberField, { value: draft.render.maxPageHeight, bad: bad("render.maxPageHeight"), ariaLabel: "每张最大高度像素", unit: "px", min: 400, max: 3000, onChange: value => patch("render", "maxPageHeight", value) })
+            ) : null,
+            h(Row, { label: "正文字号", error: field_hint("render.fontSize") },
+              h(NumberField, { value: draft.render.fontSize, bad: bad("render.fontSize"), ariaLabel: "正文字号像素", unit: "px", min: 16, max: 40, onChange: value => patch("render", "fontSize", value) })
             )
           ) : null
         ),
 
-        h(Section, { title: "回复与分段" },
-          h(Row, { label: "单条字数上限", error: field_hint("reply.chunkChars") },
-            h(NumberField, { value: draft.reply.chunkChars, bad: bad("reply.chunkChars"), ariaLabel: "单条字数上限", unit: "字", min: 100, max: 4000, onChange: value => patch("reply", "chunkChars", value) })
+        h(Section, { title: "主动行为" },
+          h(Subsection, { title: "免打扰", lead: true },
+            h(Row, { label: "免打扰", error: field_hint("quietHours.enabled"), end: true },
+              h(Switch, { checked: draft.quietHours.enabled, label: "免打扰开关", onChange: value => patch("quietHours", "enabled", value) })
+            ),
+            draft.quietHours.enabled ? h(Fragment, null,
+              h(Row, { label: "开始时间", error: field_hint("quietHours.start") },
+                h(Input, { type: "time", value: draft.quietHours.start, bad: bad("quietHours.start"), ariaLabel: "免打扰开始时间", onChange: value => patch("quietHours", "start", value) })
+              ),
+              h(Row, { label: "结束时间", error: field_hint("quietHours.end") },
+                h(Input, { type: "time", value: draft.quietHours.end, bad: bad("quietHours.end"), ariaLabel: "免打扰结束时间", onChange: value => patch("quietHours", "end", value) })
+              )
+            ) : null
           ),
-          h(Row, { label: "最大气泡数", error: field_hint("reply.maxBubbles") },
-            h(NumberField, { value: draft.reply.maxBubbles, bad: bad("reply.maxBubbles"), ariaLabel: "最大气泡数", unit: "条", min: 1, max: 20, onChange: value => patch("reply", "maxBubbles", value) })
+          h(Subsection, { title: "睡前与醒后" },
+            h(Row, { label: "睡前与醒后唤醒", error: field_hint("wake.sleep.enabled"), end: true },
+              h(Switch, { checked: draft.wake.sleep.enabled, label: "睡前与醒后唤醒", onChange: value => patch_sleep("enabled", value) })
+            ),
+            draft.wake.sleep.enabled ? h(Fragment, null,
+              h(Row, { label: "睡前提前", error: field_hint("wake.sleep.bedBeforeMinutes") },
+                h(NumberField, { value: draft.wake.sleep.bedBeforeMinutes, bad: bad("wake.sleep.bedBeforeMinutes"), ariaLabel: "睡前提前分钟", unit: "分钟", min: 0, max: 240, onChange: value => patch_sleep("bedBeforeMinutes", value) })
+              ),
+              h(Row, { label: "醒后延迟", error: field_hint("wake.sleep.wakeAfterMinutes") },
+                h(NumberField, { value: draft.wake.sleep.wakeAfterMinutes, bad: bad("wake.sleep.wakeAfterMinutes"), ariaLabel: "醒后延迟分钟", unit: "分钟", min: 0, max: 240, onChange: value => patch_sleep("wakeAfterMinutes", value) })
+              )
+            ) : null
           ),
-          h(Row, { label: "Markdown 转纯文本", error: field_hint("reply.plainMarkdown"), end: true },
-            h(Switch, { checked: draft.reply.plainMarkdown, label: "Markdown 转纯文本", onChange: value => patch("reply", "plainMarkdown", value) })
+          h(Subsection, { title: "随机唤醒" },
+            h(Row, { label: "随机唤醒", error: field_hint("randomWake.enabled"), end: true },
+              h(Switch, { checked: draft.randomWake.enabled, label: "随机唤醒开关", onChange: value => patch("randomWake", "enabled", value) })
+            ),
+            draft.randomWake.enabled ? h(Fragment, null,
+              h(Row, { label: "私聊随机唤醒", error: field_hint("randomWake.private"), end: true },
+                h(Switch, { checked: draft.randomWake.private, label: "私聊随机唤醒", onChange: value => patch("randomWake", "private", value) })
+              ),
+              h(Row, { label: "群聊随机唤醒", error: field_hint("randomWake.group"), end: true },
+                h(Switch, { checked: draft.randomWake.group, label: "群聊随机唤醒", onChange: value => patch("randomWake", "group", value) })
+              ),
+              h(Row, { label: "平均间隔", error: field_hint("randomWake.meanMinutes") },
+                h(NumberField, { value: draft.randomWake.meanMinutes, bad: bad("randomWake.meanMinutes"), ariaLabel: "随机唤醒平均间隔分钟", unit: "分钟", min: 1, max: 10080, onChange: value => patch("randomWake", "meanMinutes", value) })
+              ),
+              h(Row, { label: "最短间隔", error: field_hint("randomWake.minMinutes") },
+                h(NumberField, { value: draft.randomWake.minMinutes, bad: bad("randomWake.minMinutes"), ariaLabel: "随机唤醒最短间隔分钟", unit: "分钟", min: 0, max: 10080, onChange: value => patch("randomWake", "minMinutes", value) })
+              ),
+              h(Row, { label: "最长间隔", error: field_hint("randomWake.maxMinutes") },
+                h(NumberField, { value: draft.randomWake.maxMinutes, bad: bad("randomWake.maxMinutes"), ariaLabel: "随机唤醒最长间隔分钟", unit: "分钟", min: 1, max: 10080, onChange: value => patch("randomWake", "maxMinutes", value) })
+              ),
+              h(Row, { label: "每日上限", error: field_hint("randomWake.dailyMax") },
+                h(NumberField, { value: draft.randomWake.dailyMax, bad: bad("randomWake.dailyMax"), ariaLabel: "随机唤醒每日上限", unit: "次", min: 0, max: 100, onChange: value => patch("randomWake", "dailyMax", value) })
+              )
+            ) : null
           ),
-          h(Row, { label: "收尾超时", end: true },
-            h(Switch, { checked: Number(draft.reply.turnTimeoutMs) > 0, label: "启用收尾超时", onChange: value => patch("reply", "turnTimeoutMs", value ? 600000 : 0) })
-          ),
-          Number(draft.reply.turnTimeoutMs) > 0 ? h(Row, { label: "超时时间", error: field_hint("reply.turnTimeoutMs") },
-            h(SecondsField, { value: draft.reply.turnTimeoutMs, bad: bad("reply.turnTimeoutMs"), ariaLabel: "单轮收尾超时秒", minMs: 1, maxMs: 3600000, onChange: value => patch("reply", "turnTimeoutMs", value) })
-          ) : null
-        ),
-
-        h(Section, { title: "长回复图片", meta: "关闭 Markdown 转纯文本后生效" },
-          h(Row, { label: "主题预设", error: field_hint("render.theme"), end: true },
-            h("div", { className: "dsh_qq_theme_row", role: "radiogroup", "aria-label": "主题预设" },
-              RENDER_THEMES.map(option => h("button", {
-                key: option.value,
-                type: "button",
-                role: "radio",
-                "aria-checked": draft.render.theme === option.value,
-                className: "dsh_qq_theme_opt",
-                onClick: () => patch("render", "theme", option.value),
-              }, h(ThemeIcon, { name: option.value }), h("span", null, option.label)))
+          h(Subsection, { title: "事件唤醒" },
+            h(Row, { label: "唤醒事件", top: true },
+              h(EventListField, { value: draft.wake.on, onChange: value => patch("wake", "on", value), options: event_options, ariaLabel: "唤醒事件", error: field_hint("wake.on") })
+            ),
+            h(Row, { label: "记录事件", top: true },
+              h(EventListField, { value: draft.wake.log, onChange: value => patch("wake", "log", value), options: event_options, ariaLabel: "记录事件", error: field_hint("wake.log") })
+            ),
+            h(Row, { label: "事件冷却时间", error: field_hint("wake.cooldownMs") },
+              h(SecondsField, { value: draft.wake.cooldownMs, bad: bad("wake.cooldownMs"), ariaLabel: "事件冷却时间秒", minMs: 0, maxMs: 3600000, onChange: value => patch("wake", "cooldownMs", value) })
             )
-          ),
-          h(Row, { label: "图片宽度", error: field_hint("render.width") },
-            h(NumberField, { value: draft.render.width, bad: bad("render.width"), ariaLabel: "图片宽度像素", unit: "px", min: 480, max: 2400, onChange: value => patch("render", "width", value) })
-          ),
-          h(Row, { label: "分页", error: field_hint("render.paginate"), end: true },
-            h(Switch, { checked: draft.render.paginate !== false, label: "分页", onChange: value => patch("render", "paginate", value) })
-          ),
-          draft.render.paginate !== false ? h(Row, { label: "分页方式", error: field_hint("render.paginateMode") },
-            h("select", {
-              className: "dsh_qq_input dsh_qq_input_bare dsh_qq_select",
-              value: draft.render.paginateMode === "pack_siblings" ? "pack_siblings" : "strict",
-              "aria-label": "分页方式",
-              onChange: event => patch("render", "paginateMode", event.target.value),
-            },
-              h("option", { value: "strict" }, "严格原子"),
-              h("option", { value: "pack_siblings" }, "紧凑拼页")
-            )
-          ) : null,
-          draft.render.paginate !== false ? h(Row, { label: "每张最大高度", error: field_hint("render.maxPageHeight") },
-            h(NumberField, { value: draft.render.maxPageHeight, bad: bad("render.maxPageHeight"), ariaLabel: "每张最大高度像素", unit: "px", min: 400, max: 3000, onChange: value => patch("render", "maxPageHeight", value) })
-          ) : null,
-          h(Row, { label: "正文字号", error: field_hint("render.fontSize") },
-            h(NumberField, { value: draft.render.fontSize, bad: bad("render.fontSize"), ariaLabel: "正文字号像素", unit: "px", min: 16, max: 40, onChange: value => patch("render", "fontSize", value) })
           )
         ),
 
-        h(Section, { title: "唤醒与事件" },
-          h(Row, { label: "群聊醒着窗口", error: field_hint("wake.groupAwakeMs") },
-            h(SecondsField, { value: draft.wake.groupAwakeMs, bad: bad("wake.groupAwakeMs"), ariaLabel: "群聊醒着窗口秒", minMs: 0, maxMs: 86400000, onChange: value => patch("wake", "groupAwakeMs", value) })
-          ),
-          h(Row, { label: "群聊打包节拍", error: field_hint("wake.groupTriggerMs") },
-            h(SecondsField, { value: draft.wake.groupTriggerMs, bad: bad("wake.groupTriggerMs"), ariaLabel: "群聊打包节拍秒", minMs: 1000, maxMs: 3600000, onChange: value => patch("wake", "groupTriggerMs", value) })
-          ),
-          h(Row, { label: "私聊积攒时间", error: field_hint("wake.privateGapMs") },
-            h(SecondsField, { value: draft.wake.privateGapMs, bad: bad("wake.privateGapMs"), ariaLabel: "私聊积攒时间秒", minMs: 1000, maxMs: 3600000, onChange: value => patch("wake", "privateGapMs", value) })
-          ),
-          h(Row, { label: "输入状态顺延", error: field_hint("wake.inputStatusTtlMs") },
-            h(SecondsField, { value: draft.wake.inputStatusTtlMs, bad: bad("wake.inputStatusTtlMs"), ariaLabel: "输入状态顺延秒", minMs: 1000, maxMs: 600000, onChange: value => patch("wake", "inputStatusTtlMs", value) })
-          ),
-          h(Row, { label: "表情提示阈值", error: field_hint("wake.stickerHintAfter") },
-            h(NumberField, { value: draft.wake.stickerHintAfter, bad: bad("wake.stickerHintAfter"), ariaLabel: "表情提示阈值", unit: "条", min: 0, max: 100, onChange: value => patch("wake", "stickerHintAfter", value) })
-          ),
-          h(Row, { label: "事件冷却时间", error: field_hint("wake.cooldownMs") },
-            h(SecondsField, { value: draft.wake.cooldownMs, bad: bad("wake.cooldownMs"), ariaLabel: "事件冷却时间秒", minMs: 0, maxMs: 3600000, onChange: value => patch("wake", "cooldownMs", value) })
-          ),
-          h(Row, { label: "日志去重时间", error: field_hint("wake.logDedupeMs") },
-            h(SecondsField, { value: draft.wake.logDedupeMs, bad: bad("wake.logDedupeMs"), ariaLabel: "日志去重时间秒", minMs: 0, maxMs: 3600000, onChange: value => patch("wake", "logDedupeMs", value) })
-          ),
-          h(Row, { label: "唤醒事件", top: true },
-            h(EventListField, { value: draft.wake.on, onChange: value => patch("wake", "on", value), options: event_options, ariaLabel: "唤醒事件", error: field_hint("wake.on") })
-          ),
-          h(Row, { label: "记录事件", top: true },
-            h(EventListField, { value: draft.wake.log, onChange: value => patch("wake", "log", value), options: event_options, ariaLabel: "记录事件", error: field_hint("wake.log") })
-          )
-        ),
-
-        h(Section, { title: "提示词注入" },
-          h(Row, { label: "时间标记", error: field_hint("promptInjection.time"), end: true },
-            h(Switch, { checked: draft.promptInjection.time, label: "唤醒提示词时间标记", onChange: value => patch("promptInjection", "time", value) })
-          ),
-          h(Row, { label: "聊天类型", error: field_hint("promptInjection.chatType"), end: true },
-            h(Switch, { checked: draft.promptInjection.chatType, label: "唤醒提示词聊天类型标记", onChange: value => patch("promptInjection", "chatType", value) })
-          ),
-          h(Row, { label: "会话身份", error: field_hint("promptInjection.identity"), end: true },
-            h(Switch, { checked: draft.promptInjection.identity, label: "唤醒提示词会话身份标记", onChange: value => patch("promptInjection", "identity", value) })
-          )
-        ),
-
-        h(Section, { title: "自动交接" },
-          h(Row, { label: "自动交接", error: field_hint("handover.enabled"), end: true },
-            h(Switch, { checked: draft.handover.enabled, label: "自动交接开关", onChange: value => patch("handover", "enabled", value) })
-          ),
-          draft.handover.enabled ? h(Fragment, null,
-            h(Row, { label: "上下文阈值", error: field_hint("handover.contextPercent") },
-              h(NumberField, { value: draft.handover.contextPercent, bad: bad("handover.contextPercent"), ariaLabel: "自动交接上下文阈值百分比", unit: "%", min: 1, max: 100, onChange: value => patch("handover", "contextPercent", value) })
+        h(Section, { title: "人设与上下文" },
+          h(Subsection, { title: "人设与工作区", lead: true },
+            h(Row, { label: "人设目录", error: field_hint("persona") },
+              h(Input, { value: draft.persona, mono: true, placeholder: "default", bad: bad("persona"), ariaLabel: "人设目录", onChange: value => patch_top("persona", value) })
             ),
-            h(Row, { label: "模型请求体阈值", error: field_hint("handover.packageMb") },
-              h(NumberField, { value: draft.handover.packageMb, bad: bad("handover.packageMb"), ariaLabel: "自动交接模型请求体阈值 MB", unit: "MB", min: 1, max: 1024, onChange: value => patch("handover", "packageMb", value) })
+            h(Row, { label: "人设根目录", error: field_hint("personasRoot") },
+              h(Input, { value: draft.personasRoot, mono: true, bad: bad("personasRoot"), ariaLabel: "人设根目录", onChange: value => patch_top("personasRoot", value) })
+            ),
+            h(Row, { label: "工作区根目录", error: field_hint("workspaceRoot") },
+              h(Input, { value: draft.workspaceRoot, mono: true, bad: bad("workspaceRoot"), ariaLabel: "工作区根目录", onChange: value => patch_top("workspaceRoot", value) })
             )
-          ) : null
-        ),
-
-        h(Section, { title: "随机唤醒" },
-          h(Row, { label: "随机唤醒", error: field_hint("randomWake.enabled"), end: true },
-            h(Switch, { checked: draft.randomWake.enabled, label: "随机唤醒开关", onChange: value => patch("randomWake", "enabled", value) })
           ),
-          draft.randomWake.enabled ? h(Fragment, null,
-            h(Row, { label: "私聊随机唤醒", error: field_hint("randomWake.private"), end: true },
-              h(Switch, { checked: draft.randomWake.private, label: "私聊随机唤醒", onChange: value => patch("randomWake", "private", value) })
+          h(Subsection, { title: "自动交接" },
+            h(Row, { label: "自动交接", error: field_hint("handover.enabled"), end: true },
+              h(Switch, { checked: draft.handover.enabled, label: "自动交接开关", onChange: value => patch("handover", "enabled", value) })
             ),
-            h(Row, { label: "群聊随机唤醒", error: field_hint("randomWake.group"), end: true },
-              h(Switch, { checked: draft.randomWake.group, label: "群聊随机唤醒", onChange: value => patch("randomWake", "group", value) })
-            ),
-            h(Row, { label: "平均间隔", error: field_hint("randomWake.meanMinutes") },
-              h(NumberField, { value: draft.randomWake.meanMinutes, bad: bad("randomWake.meanMinutes"), ariaLabel: "随机唤醒平均间隔分钟", unit: "分钟", min: 1, max: 10080, onChange: value => patch("randomWake", "meanMinutes", value) })
-            ),
-            h(Row, { label: "最短间隔", error: field_hint("randomWake.minMinutes") },
-              h(NumberField, { value: draft.randomWake.minMinutes, bad: bad("randomWake.minMinutes"), ariaLabel: "随机唤醒最短间隔分钟", unit: "分钟", min: 0, max: 10080, onChange: value => patch("randomWake", "minMinutes", value) })
-            ),
-            h(Row, { label: "最长间隔", error: field_hint("randomWake.maxMinutes") },
-              h(NumberField, { value: draft.randomWake.maxMinutes, bad: bad("randomWake.maxMinutes"), ariaLabel: "随机唤醒最长间隔分钟", unit: "分钟", min: 1, max: 10080, onChange: value => patch("randomWake", "maxMinutes", value) })
-            ),
-            h(Row, { label: "每日上限", error: field_hint("randomWake.dailyMax") },
-              h(NumberField, { value: draft.randomWake.dailyMax, bad: bad("randomWake.dailyMax"), ariaLabel: "随机唤醒每日上限", unit: "次", min: 0, max: 100, onChange: value => patch("randomWake", "dailyMax", value) })
-            ),
-            h(Row, { label: "检查间隔", error: field_hint("randomWake.tickSeconds") },
-              h(NumberField, { value: draft.randomWake.tickSeconds, bad: bad("randomWake.tickSeconds"), ariaLabel: "随机唤醒检查间隔秒", unit: "秒", min: 5, max: 3600, onChange: value => patch("randomWake", "tickSeconds", value) })
-            )
-          ) : null
-        ),
-
-        h(Section, { title: "人设、工作区与表情" },
-          h(Row, { label: "人设目录", error: field_hint("persona") },
-            h(Input, { value: draft.persona, mono: true, placeholder: "default", bad: bad("persona"), ariaLabel: "人设目录", onChange: value => patch_top("persona", value) })
-          ),
-          h(Row, { label: "人设根目录", error: field_hint("personasRoot") },
-            h(Input, { value: draft.personasRoot, mono: true, bad: bad("personasRoot"), ariaLabel: "人设根目录", onChange: value => patch_top("personasRoot", value) })
-          ),
-          h(Row, { label: "工作区根目录", error: field_hint("workspaceRoot") },
-            h(Input, { value: draft.workspaceRoot, mono: true, bad: bad("workspaceRoot"), ariaLabel: "工作区根目录", onChange: value => patch_top("workspaceRoot", value) })
-          ),
-          h(Row, { label: "表情目录", tag: "需重启", error: field_hint("stickers.dir") },
-            h(Input, { value: draft.stickers.dir, mono: true, bad: bad("stickers.dir"), ariaLabel: "表情目录", onChange: value => patch("stickers", "dir", value) })
-          ),
-          h(Row, { label: "向量脚本路径", tag: "需重启", error: field_hint("stickerEmbed.script") },
-            h(Input, { value: draft.stickerEmbed.script, mono: true, placeholder: "留空则不启用", bad: bad("stickerEmbed.script"), ariaLabel: "向量脚本路径", onChange: value => patch("stickerEmbed", "script", value) })
-          ),
-          h(Row, { label: "向量脚本 Node 路径", tag: "需重启", error: field_hint("stickerEmbed.node") },
-            h(Input, { value: draft.stickerEmbed.node, mono: true, placeholder: "留空使用默认 node", bad: bad("stickerEmbed.node"), ariaLabel: "向量脚本 Node 路径", onChange: value => patch("stickerEmbed", "node", value) })
+            draft.handover.enabled ? h(Fragment, null,
+              h(Row, { label: "上下文阈值", error: field_hint("handover.contextPercent") },
+                h(NumberField, { value: draft.handover.contextPercent, bad: bad("handover.contextPercent"), ariaLabel: "自动交接上下文阈值百分比", unit: "%", min: 1, max: 100, onChange: value => patch("handover", "contextPercent", value) })
+              ),
+              h(Row, { label: "模型请求体阈值", error: field_hint("handover.packageMb") },
+                h(NumberField, { value: draft.handover.packageMb, bad: bad("handover.packageMb"), ariaLabel: "自动交接模型请求体阈值 MB", unit: "MB", min: 1, max: 1024, onChange: value => patch("handover", "packageMb", value) })
+              )
+            ) : null
           )
         ),
 
-        h(Section, { title: "表情描述", meta: "重启生效" },
-          h(Row, { label: "表情描述", error: field_hint("caption.enabled"), end: true },
-            h(Switch, { checked: draft.caption.enabled, label: "表情描述开关", onChange: value => patch("caption", "enabled", value) })
+        h(Section, { title: "表情" },
+          h(Subsection, { title: "表情资源", meta: "路径改动需重启", lead: true },
+            h(Row, { label: "表情目录", error: field_hint("stickers.dir") },
+              h(Input, { value: draft.stickers.dir, mono: true, bad: bad("stickers.dir"), ariaLabel: "表情目录", onChange: value => patch("stickers", "dir", value) })
+            ),
+            h(Row, { label: "向量脚本路径", error: field_hint("stickerEmbed.script") },
+              h(Input, { value: draft.stickerEmbed.script, mono: true, placeholder: "留空则不启用", bad: bad("stickerEmbed.script"), ariaLabel: "向量脚本路径", onChange: value => patch("stickerEmbed", "script", value) })
+            ),
+            h(Row, { label: "向量脚本 Node 路径", error: field_hint("stickerEmbed.node") },
+              h(Input, { value: draft.stickerEmbed.node, mono: true, placeholder: "留空使用默认 node", bad: bad("stickerEmbed.node"), ariaLabel: "向量脚本 Node 路径", onChange: value => patch("stickerEmbed", "node", value) })
+            ),
+            h(Row, { label: "表情提示阈值", error: field_hint("wake.stickerHintAfter") },
+              h(NumberField, { value: draft.wake.stickerHintAfter, bad: bad("wake.stickerHintAfter"), ariaLabel: "表情提示阈值", unit: "条", min: 0, max: 100, onChange: value => patch("wake", "stickerHintAfter", value) })
+            )
           ),
-          draft.caption.enabled ? h(Fragment, null,
-            h(Row, { label: "描述工作目录", error: field_hint("caption.cwd") },
-              h(Input, { value: draft.caption.cwd, mono: true, placeholder: "留空使用默认目录", bad: bad("caption.cwd"), ariaLabel: "表情描述工作目录", onChange: value => patch("caption", "cwd", value) })
+          h(Subsection, { title: "表情描述", meta: "需重启" },
+            h(Row, { label: "表情描述", error: field_hint("caption.enabled"), end: true },
+              h(Switch, { checked: draft.caption.enabled, label: "表情描述开关", onChange: value => patch("caption", "enabled", value) })
             ),
-            h(Row, { label: "每批描述数量", error: field_hint("caption.batch") },
-              h(NumberField, { value: draft.caption.batch, bad: bad("caption.batch"), ariaLabel: "每批表情描述数量", unit: "张", min: 1, max: 1000, onChange: value => patch("caption", "batch", value) })
+            draft.caption.enabled ? h(Fragment, null,
+              h(Row, { label: "描述工作目录", error: field_hint("caption.cwd") },
+                h(Input, { value: draft.caption.cwd, mono: true, placeholder: "留空使用默认目录", bad: bad("caption.cwd"), ariaLabel: "表情描述工作目录", onChange: value => patch("caption", "cwd", value) })
+              ),
+              h(Row, { label: "每批描述数量", error: field_hint("caption.batch") },
+                h(NumberField, { value: draft.caption.batch, bad: bad("caption.batch"), ariaLabel: "每批表情描述数量", unit: "张", min: 1, max: 1000, onChange: value => patch("caption", "batch", value) })
+              ),
+              h(Row, { label: "每批间隔", error: field_hint("caption.gapMs") },
+                h(SecondsField, { value: draft.caption.gapMs, bad: bad("caption.gapMs"), ariaLabel: "表情描述每批间隔秒", minMs: 0, maxMs: 600000, onChange: value => patch("caption", "gapMs", value) })
+              )
+            ) : null
+          )
+        ),
+
+        h(Section, {
+          title: "高级",
+          action: h("button", {
+            type: "button",
+            className: "dsh_qq_disclosure",
+            "aria-expanded": advanced_open,
+            "aria-controls": "dsh_qq_advanced",
+            onClick: () => set_advanced_open(value => !value),
+          }, h("span", null, advanced_open ? "收起" : "展开"), h(ChevronIcon))
+        },
+          advanced_open ? h("div", { id: "dsh_qq_advanced", className: "dsh_qq_advanced" },
+            h(Subsection, { title: "唤醒节奏", lead: true },
+              h(Row, { label: "群聊醒着窗口", error: field_hint("wake.groupAwakeMs") },
+                h(SecondsField, { value: draft.wake.groupAwakeMs, bad: bad("wake.groupAwakeMs"), ariaLabel: "群聊醒着窗口秒", minMs: 0, maxMs: 86400000, onChange: value => patch("wake", "groupAwakeMs", value) })
+              ),
+              h(Row, { label: "群聊打包节拍", error: field_hint("wake.groupTriggerMs") },
+                h(SecondsField, { value: draft.wake.groupTriggerMs, bad: bad("wake.groupTriggerMs"), ariaLabel: "群聊打包节拍秒", minMs: 1000, maxMs: 3600000, onChange: value => patch("wake", "groupTriggerMs", value) })
+              ),
+              h(Row, { label: "私聊积攒时间", error: field_hint("wake.privateGapMs") },
+                h(SecondsField, { value: draft.wake.privateGapMs, bad: bad("wake.privateGapMs"), ariaLabel: "私聊积攒时间秒", minMs: 1000, maxMs: 3600000, onChange: value => patch("wake", "privateGapMs", value) })
+              ),
+              h(Row, { label: "输入状态顺延", error: field_hint("wake.inputStatusTtlMs") },
+                h(SecondsField, { value: draft.wake.inputStatusTtlMs, bad: bad("wake.inputStatusTtlMs"), ariaLabel: "输入状态顺延秒", minMs: 1000, maxMs: 600000, onChange: value => patch("wake", "inputStatusTtlMs", value) })
+              ),
+              h(Row, { label: "日志去重时间", error: field_hint("wake.logDedupeMs") },
+                h(SecondsField, { value: draft.wake.logDedupeMs, bad: bad("wake.logDedupeMs"), ariaLabel: "日志去重时间秒", minMs: 0, maxMs: 3600000, onChange: value => patch("wake", "logDedupeMs", value) })
+              )
             ),
-            h(Row, { label: "每批间隔", error: field_hint("caption.gapMs") },
-              h(SecondsField, { value: draft.caption.gapMs, bad: bad("caption.gapMs"), ariaLabel: "表情描述每批间隔秒", minMs: 0, maxMs: 600000, onChange: value => patch("caption", "gapMs", value) })
+            wait_checks_visible ? h(Subsection, { title: "等待与检查" },
+              h(Row, { label: "收尾超时", error: field_hint("reply.turnTimeoutMs"), end: true },
+                h(Switch, { checked: Number(draft.reply.turnTimeoutMs) > 0, label: "启用收尾超时", onChange: value => patch("reply", "turnTimeoutMs", value ? 600000 : 0) })
+              ),
+              Number(draft.reply.turnTimeoutMs) > 0 ? h(Row, { label: "超时时间", error: field_hint("reply.turnTimeoutMs") },
+                h(SecondsField, { value: draft.reply.turnTimeoutMs, bad: bad("reply.turnTimeoutMs"), ariaLabel: "单轮收尾超时秒", minMs: 1, maxMs: 3600000, onChange: value => patch("reply", "turnTimeoutMs", value) })
+              ) : null,
+              draft.randomWake.enabled ? h(Row, { label: "随机唤醒检查间隔", error: field_hint("randomWake.tickSeconds") },
+                h(NumberField, { value: draft.randomWake.tickSeconds, bad: bad("randomWake.tickSeconds"), ariaLabel: "随机唤醒检查间隔秒", unit: "秒", min: 5, max: 3600, onChange: value => patch("randomWake", "tickSeconds", value) })
+              ) : null
+            ) : null,
+            h(Subsection, { title: "唤醒消息附带信息", meta: "添加到发给模型的提示词开头" },
+              h(Row, { label: "时间标记", error: field_hint("promptInjection.time"), end: true },
+                h(Switch, { checked: draft.promptInjection.time, label: "唤醒提示词时间标记", onChange: value => patch("promptInjection", "time", value) })
+              ),
+              h(Row, { label: "聊天类型", error: field_hint("promptInjection.chatType"), end: true },
+                h(Switch, { checked: draft.promptInjection.chatType, label: "唤醒提示词聊天类型标记", onChange: value => patch("promptInjection", "chatType", value) })
+              ),
+              h(Row, { label: "会话身份", error: field_hint("promptInjection.identity"), end: true },
+                h(Switch, { checked: draft.promptInjection.identity, label: "唤醒提示词会话身份标记", onChange: value => patch("promptInjection", "identity", value) })
+              )
             )
           ) : null
         ),
