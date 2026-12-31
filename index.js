@@ -18,6 +18,7 @@ import { SleepWakeScheduler } from './lib/wake/sleep-wake.mjs'
 import { register_settings_api } from './lib/config/settings-api.mjs'
 import { segmentText, renderMessage, inQuietHours, matchedTrigger, groupWakeDecision, splitLines, chunksOf } from './lib/chat/message_rules.mjs'
 import { createOutbound } from './lib/chat/outbound.mjs'
+import { with_chat_header } from './lib/chat/chat_header.mjs'
 
 export { segmentText, renderMessage, matchedTrigger, groupWakeDecision, splitLines, chunksOf }
 
@@ -86,12 +87,48 @@ export function apply(ctx, config = {}) {
     const knobsFor = (ref) => (ref === undefined || ref === null ? knobs : loadWorkspaceKnobs(knobs, workspaceDirFor(ref)))
 
     let selfUin = Number(knobs.onebot.botUin ?? 0)
+    const groupNames = new Map()
+    const privateNames = new Map()
+
+    const resolveGroupRef = async (id, knownName = '') => {
+        let name = String(knownName ?? '').trim()
+        if (name === '') name = groupNames.get(id) ?? ''
+        if (name === '') {
+            try {
+                const info = await bot.call('get_group_info', { group_id: Number(id), no_cache: true }, 5000)
+                name = String(info?.group_name ?? info?.groupName ?? '').trim()
+            }
+            catch (error) { log('event: 获取群名失败', id, describe(error)) }
+        }
+        if (name !== '') groupNames.set(id, name)
+        return { type: 'group', id, name }
+    }
+
+    /** 唤醒抬头用：尽量查最新群名/私聊昵称，查不到就只用号码，不阻塞唤醒。 */
+    const resolveWakeRef = async (ref) => {
+        if (ref === null || typeof ref !== 'object') return ref
+        const id = String(ref.id ?? '')
+        if (ref.type === 'group') return resolveGroupRef(id, ref.name ?? '')
+        if (ref.type !== 'private') return ref
+        let name = String(ref.name ?? '').trim()
+        if (name === '') name = privateNames.get(id) ?? ''
+        if (name === '') {
+            try {
+                const info = await bot.call('get_stranger_info', { user_id: Number(id) }, 3000)
+                name = String(info?.nickname ?? '').trim()
+            }
+            catch (error) { log('wake: 获取私聊昵称失败', id, describe(error)) }
+        }
+        if (name !== '') privateNames.set(id, name)
+        return { type: 'private', id, name }
+    }
 
     const { sendImage, recall, poke, sendFile, deliver } = createOutbound({ bot, stateDir, knobsFor })
 
 
     const scheduler = new WakeScheduler({
         stateDir,
+        resolveRef: resolveWakeRef,
         wake: async (ref, prompt) => {
             if (bridge.handover?.isActive(ref) === true) return
             const reply = await bridge.turn(ref, prompt)
@@ -127,6 +164,7 @@ export function apply(ctx, config = {}) {
         stateDir,
         getKnobs: (ref) => knobsFor(ref),
         isQuiet: (ref) => inQuietHours(knobsFor(ref)) || bot.connected !== true || sleepWake?.suppresses_random(ref) === true,
+        resolveRef: resolveWakeRef,
         wake: async (ref, prompt) => {
             if (bridge.handover?.isActive(ref) === true) return { sent: false }
             const reply = await bridge.turn(ref, prompt)
@@ -139,6 +177,7 @@ export function apply(ctx, config = {}) {
         state_dir: stateDir,
         get_knobs: (ref) => knobsFor(ref),
         is_ready: () => bot.connected === true,
+        resolve_ref: resolveWakeRef,
         wake: async (ref, prompt) => {
             if (bridge.handover?.isActive(ref) === true) return { sent: false }
             const reply = await bridge.turn(ref, prompt)
@@ -165,7 +204,6 @@ export function apply(ctx, config = {}) {
     // wake.log / 冷却或免打扰期间的事件只落盘，等这个房间下一次真实回合再拼进提示词。
     const pendingEvents = new PendingEvents(path.join(stateDir, 'pending-events.json'))
     const lastEventWake = new Map()
-    const groupNames = new Map()
     // 每个群最近发言人的 QQ 号：poke 工具默认戳「最近发言的人」，模型不需要知道成员号。
     const recentSender = new Map()
 
@@ -339,10 +377,13 @@ export function apply(ctx, config = {}) {
                     ? { type: 'group', id: String(post.group_id), name: String(post.group_name ?? '') }
                     : { type: 'private', id: String(post.user_id), name: String(post.sender?.card ?? post.sender?.nickname ?? '') }
                 const localKnobs = knobsFor(ref)
+                if (ref.name !== '') {
+                    if (group) groupNames.set(ref.id, ref.name)
+                    else privateNames.set(ref.id, ref.name)
+                }
 
                 if (group) {
                     if (!(localKnobs.access.groups ?? []).map(String).includes(ref.id)) return
-                    if (ref.name !== '') groupNames.set(ref.id, ref.name)
                 }
                 else if (!(localKnobs.access.owners ?? []).map(String).includes(ref.id)) return
 
@@ -424,20 +465,6 @@ export function apply(ctx, config = {}) {
         })()
     })
 
-    const resolveGroupRef = async (id, knownName = '') => {
-        let name = String(knownName ?? '')
-        if (name === '') name = groupNames.get(id) ?? ''
-        if (name === '') {
-            try {
-                const info = await bot.call('get_group_info', { group_id: Number(id), no_cache: true }, 5000)
-                name = String(info?.group_name ?? info?.groupName ?? '')
-            }
-            catch (error) { log('event: 获取群名失败', id, describe(error)) }
-        }
-        if (name !== '') groupNames.set(id, name)
-        return { type: 'group', id, name }
-    }
-
     /**
      * OneBot notice / request 事件入口。
      * wake.on 里的事件走 MessageBuffer，和群消息一样：群聊先开醒着窗口并积攒，到节拍再统一发送；
@@ -516,7 +543,7 @@ export function apply(ctx, config = {}) {
             void (async () => {
                 try {
                     const ref = { type: probe.type === 'group' ? 'group' : 'private', id: String(probe.id ?? '0'), name: '自检' }
-                    const reply = await bridge.turn(ref, String(probe.text ?? '在吗'))
+                    const reply = await bridge.turn(ref, with_chat_header(ref, String(probe.text ?? '在吗')))
                     log('probe: 回复', reply.slice(0, 200))
                 }
                 catch (error) { log('probe: 失败', describe(error)) }

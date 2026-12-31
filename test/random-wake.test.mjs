@@ -81,6 +81,7 @@ test('到点触发一次，静默不算发送，同拍不重复', async () => {
         assert.equal(calls[0].ref.type, 'private')
         assert.equal(calls[0].ref.id, OWNER)
         assert.ok(calls[0].prompt.includes('[SILENT]'))
+        assert.match(calls[0].prompt, /^\[\d{4}:\d{2}:\d{2},\d{2}:\d{2}:\d{2}\]\[私聊\]\[10001\]\n/)
         await flush(); await flush()
         assert.equal(entry.attemptsToday, 1)
         assert.equal(entry.lastSentAt, 0)

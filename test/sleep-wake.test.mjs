@@ -143,6 +143,8 @@ test('scheduler wakes owners and groups once per occurrence and persists dedupe 
     assert.equal(typeof interval_fn, 'function')
     assert.deepEqual(calls.map(call => `${call.event.kind}:${call.ref.type}:${call.ref.id}`), ['bed:private:10001', 'bed:group:900001'])
     assert.match(calls[0].prompt, /作息·睡前/)
+    assert.match(calls[0].prompt, /^\[\d{4}:\d{2}:\d{2},\d{2}:\d{2}:\d{2}\]\[私聊\]\[10001/)
+    assert.match(calls[1].prompt, /^\[\d{4}:\d{2}:\d{2},\d{2}:\d{2}:\d{2}\]\[群聊\]\[900001/)
 
     scheduler.tick()
     await flush()
