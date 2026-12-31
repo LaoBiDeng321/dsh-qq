@@ -4,6 +4,7 @@ import { ChatBridge, OUTBOUND_KEY } from './lib/chat/chat.mjs'
 import { HandoverManager } from './lib/chat/handover.mjs'
 import { RequestSizeMeter } from './lib/chat/request_size.mjs'
 import { MessageBuffer, formatLine } from './lib/chat/buffer.mjs'
+import { QuietBacklog, QUIET_BACKLOG_FILE } from './lib/chat/quiet_backlog.mjs'
 import { Captioner } from './lib/qq/caption.mjs'
 import { loadKnobs, loadWorkspaceKnobs, watchKnobs } from './lib/config/knobs.mjs'
 import { describe, log, setLogDir } from './lib/log.mjs'
@@ -160,6 +161,8 @@ export function apply(ctx, config = {}) {
     // 一轮回复结束后由 bridge.turn -> handover.afterTurn 检查阈值；命中后旧窗口整理、归档，再建新窗口接手。
     const handover = new HandoverManager({ ctx, bridge, getKnobs: (ref) => knobsFor(ref), deliver, requestMeter: requestSize })
     bridge.handover = handover
+    // 免打扰期间收到的消息不丢：先按房间攒起来，等这个房间醒来（作息·起床或免打扰结束）再拼进唤醒提示。
+    const quietBacklog = new QuietBacklog({ file: path.join(stateDir, QUIET_BACKLOG_FILE) })
     let sleepWake = null
     const randomWake = new RandomWakeScheduler({
         stateDir,
@@ -179,9 +182,15 @@ export function apply(ctx, config = {}) {
         get_knobs: (ref) => knobsFor(ref),
         is_ready: () => bot.connected === true,
         resolve_ref: resolveWakeRef,
-        wake: async (ref, prompt) => {
-            if (bridge.handover?.isActive(ref) === true) return { sent: false }
-            const reply = await bridge.turn(ref, prompt)
+        quiet_backlog: quietBacklog,
+        wake: async (ref, prompt, options = {}) => {
+            const imageParts = Array.isArray(options.imageParts) ? options.imageParts : []
+            if (bridge.handover?.isActive(ref) === true) {
+                // 交接进行中：带着积压消息的唤醒不能丢，交给接替窗口的初始提示词。
+                if (Number(options.quietEntries ?? 0) > 0) bridge.handover.defer(ref, prompt, imageParts)
+                return { sent: false }
+            }
+            const reply = await bridge.turn(ref, prompt, imageParts)
             randomWake.noteActivity(ref)
             if (isSilentReply(reply)) return { sent: false }
             await deliver(ref, reply)
@@ -446,14 +455,18 @@ export function apply(ctx, config = {}) {
                 const trigger = matchedTrigger(localKnobs, text)
                 // 群里的普通消息不能直接 return：醒着窗口内要先收进待打包队列，
                 // 窗口外该不该丢由 buffer 的 isAwake 决定（这里只做唤醒/免打扰判定）。
-                if (inQuietHours(localKnobs)) { log('in: 免打扰时段，丢弃', ref.id, text.slice(0, 30)); return }
+                const who = post.sender?.card || post.sender?.nickname || String(post.user_id ?? ref.id)
+                const line = formatLine(ref, who, text)
+                if (inQuietHours(localKnobs)) {
+                    const queued = quietBacklog.push(ref, { line, imageParts, messageId: post.message_id })
+                    log('in: 免打扰时段，已攒起', ref.type, ref.id, `${queued} 条`, line.slice(0, 60))
+                    return
+                }
 
                 if (group && post.user_id !== undefined && String(post.user_id) !== String(selfUin)) {
                     recentSender.set(String(ref.id), String(post.user_id))
                 }
 
-                const who = post.sender?.card || post.sender?.nickname || String(post.user_id ?? ref.id)
-                const line = formatLine(ref, who, text)
                 log('in:', ref.type, ref.id, line.slice(0, 80))
 
                 // 群：只有被 @（或不含 @ 别人时命中触发名）才算唤醒；唤醒后触发消息先进待打包队列，与醒着窗口同时起跑，

@@ -200,7 +200,7 @@ pnpm update dsh-qq
 
 - `onebot.token`：OneBot 访问令牌。留空时，插件会尝试从状态目录上一级的 `snowluma-runtime/config/onebot_<botUin>.json` 读取对应端口的 `accessToken`；使用其他 OneBot 实现时直接填写。
 - `access.owners` / `access.groups`：允许响应私聊的 QQ 号和允许响应的群号；`triggerNames` 是群聊唤醒词。
-- `quietHours`：免打扰时段，期间收到的消息直接丢弃；`wake.sleep` 的睡前与醒后开口也跟随这个时段的开始和结束时间。
+- `quietHours`：免打扰时段，期间收到的消息不再丢弃，而是按房间积攒下来，等免打扰结束后的唤醒一起处理；`wake.sleep` 的睡前与醒后开口也跟随这个时段的开始和结束时间。
 - `wake.sleep`：`enabled` 总开关；`bedBeforeMinutes` 在睡眠开始前多少分钟道晚安，`wakeAfterMinutes` 在醒后多少分钟问早，范围均为 `0`–`240`。两个开口发给所有主人私聊和白名单群；随机唤醒从睡前开口起到醒后开口止不会触发。状态保存在 `stateDir/sleep-wakes.json`，每次开口只发一次，OneBot 重连后只补发 10 分钟内刚过点的开口。
 - `wake.privateGapMs` / `wake.inputStatusTtlMs`：私聊消息积攒时间，默认 `15000` 毫秒。SnowLuma 推送“对方正在输入/讲话”（`notify/input_status`）时，积攒计时会往后推：每次输入状态把忙碌期续到 `inputStatusTtlMs`（默认 `10000` 毫秒），这段时间内没有新状态就当作对方停手，再重新计满 `privateGapMs` 才把这批消息发给模型；对方发来新消息时旧的输入状态立刻作废，从新消息起重新计时。只对 `access.owners` 里的私聊生效，群聊不受影响。
 - `reply`：单条消息长度、最大气泡数、是否把 Markdown 回复转换成适合 QQ 的纯文本。原始文本按行分块后超过 `maxBubbles` 条，或回复含明显有序/无序列表、表格、围栏代码块时（不论分块数多少），按「长回复渲染图片」处理；若渲染不可用或失败，则把全部内容合并成文字发送（合并后过长再按安全长度切分），不再截断丢弃。`turnTimeoutMs` 是单轮收尾超时（毫秒），默认 `0` 表示关闭，设置正数后才在超过该时间未收到 `turn/end` 时中止等待。
@@ -275,6 +275,7 @@ QQ 普通气泡不渲染 Markdown，而把一大段 `#`、表格、代码块原�
 
 - 跟随 `quietHours` 的起止时间：睡眠开始前 `wake.sleep.bedBeforeMinutes` 分钟生成晚安，醒后 `wake.sleep.wakeAfterMinutes` 分钟生成问早。
 - 例如 `quietHours` 为 `02:00`–`07:00`、`bedBeforeMinutes: 5`、`wakeAfterMinutes: 1`，会在 `01:55` 道晚安、`07:01` 问早。
+- 免打扰期间进入的消息先攒在 `stateDir/quiet-backlog.json`，不会唤醒回合；起床唤醒时作为「你睡着期间收到的消息」拼在问早提示后面，随这条唤醒一起交给模型（原图会一并作为附件传出，插件重启后只保留文本行）。`wake.sleep.enabled` 关闭时，免打扰一结束就由下一个检查周期发起一次「睡醒」唤醒把这批消息带走。每个房间最多积攒 500 条，超出丢最旧的并在提示里注明省略条数。
 - 触发时走正常聊天队列生成并发送消息，不限制纯文本，也可以使用当前聊天可用的图片、表情或文件工具；随机唤醒在睡前开口到醒后开口之间暂停，作息唤醒完成后重新计时。
 - 调度状态保存在 `stateDir/sleep-wakes.json`；同一次作息只发一次，OneBot 未连接时不触发，重连后只补发 10 分钟内刚过点的开口。
 
