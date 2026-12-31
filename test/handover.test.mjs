@@ -66,7 +66,7 @@ function setup(options = {}) {
         percent: options.percent ?? 75,
         tokens: options.tokens ?? 750,
         windowSize: options.windowSize ?? 1000,
-        sizeBytes: options.sizeBytes ?? MB,
+        requestBytes: options.requestBytes ?? MB,
         archiveError: options.archiveError ?? null,
     }
     const archived = new Set()
@@ -87,7 +87,6 @@ function setup(options = {}) {
             }
             return null
         },
-        sessionPersistence: { stat: async () => ({ sizeBytes: state.sizeBytes }) },
         workspaceRegistry: {
             archivedSessionIds: [],
             async archiveSession(id) {
@@ -101,6 +100,7 @@ function setup(options = {}) {
         bridge,
         getKnobs: () => knobs,
         deliver: async (r, text) => { delivered.push({ ref: r, text }) },
+        requestMeter: { peakBytes: () => state.requestBytes },
     })
     bridge.handover = manager
     return { dir, knobs, bridge, manager, ctx, delivered, archived, state }
@@ -108,10 +108,10 @@ function setup(options = {}) {
 
 test('提示词包含阈值原因、笔记整理、交接工具与新窗口消息要求', () => {
     const oldPrompt = buildHandoverPrompt({
-        reasons: ['上下文已占用 72.5%（超过 70%）', '会话包体约 8.50 MB（超过 7 MB）'],
+        reasons: ['上下文已占用 72.5%（超过 70%）', '模型请求体约 8.50 MB（超过 7 MB）'],
     })
     assert.match(oldPrompt, /72\.5%/)
-    assert.match(oldPrompt, /8\.50 MB/)
+    assert.match(oldPrompt, /请求体约 8\.50 MB/)
     assert.match(oldPrompt, /notes\.md/)
     assert.match(oldPrompt, /qq_handover/)
     assert.match(oldPrompt, /handover\.md/)
@@ -171,7 +171,7 @@ test('任一阈值超过时触发交接：旧窗口整理→归档→新窗口�
     const s = setup({
         tokens: 750,
         windowSize: 1000,
-        sizeBytes: MB,
+        requestBytes: MB,
         onOldHandover() {
             // 模拟交接期间用户发来的消息被攒住
             s.manager.defer(ref, 'HANDOVER-USER-MSG', [])
@@ -186,7 +186,7 @@ test('任一阈值超过时触发交接：旧窗口整理→归档→新窗口�
         assert.equal(s.bridge.calls.length, 2)
         assert.equal(s.bridge.calls[0].sessionId, baseSession)
         assert.match(s.bridge.calls[0].text, /上下文已占用 75\.0%/)
-        assert.doesNotMatch(s.bridge.calls[0].text, /包体/)
+        assert.doesNotMatch(s.bridge.calls[0].text, /请求体/)
         assert.equal(s.bridge.calls[1].sessionId, `${baseSession}-r2`)
         assert.match(s.bridge.calls[1].text, /HANDOVER-CONTENT/)
         assert.match(s.bridge.calls[1].text, /HANDOVER-USER-MSG/)
@@ -198,8 +198,8 @@ test('任一阈值超过时触发交接：旧窗口整理→归档→新窗口�
     finally { cleanup(s.dir) }
 })
 
-test('只看包体也触发，阈值都未超过不触发，关闭后不触发', async () => {
-    const bySize = setup({ tokens: 500, windowSize: 1000, sizeBytes: 8 * MB })
+test('只看请求体也触发，阈值都未超过不触发，关闭后不触发', async () => {
+    const bySize = setup({ tokens: 500, windowSize: 1000, requestBytes: 8 * MB })
     try {
         assert.equal(await bySize.manager.afterTurn(ref, { sessionId: baseSession, agent: { session: {} } }), true)
         await bySize.bridge.last
@@ -208,14 +208,14 @@ test('只看包体也触发，阈值都未超过不触发，关闭后不触发',
     }
     finally { cleanup(bySize.dir) }
 
-    const below = setup({ tokens: 700, windowSize: 1000, sizeBytes: 7 * MB })
+    const below = setup({ tokens: 700, windowSize: 1000, requestBytes: 7 * MB })
     try {
         assert.equal(await below.manager.afterTurn(ref, { sessionId: baseSession, agent: { session: {} } }), false)
         assert.equal(below.bridge.calls.length, 0)
     }
     finally { cleanup(below.dir) }
 
-    const disabled = setup({ tokens: 900, windowSize: 1000, sizeBytes: 20 * MB, knobs: { handover: { enabled: false, contextPercent: 70, packageMb: 7 } } })
+    const disabled = setup({ tokens: 900, windowSize: 1000, requestBytes: 20 * MB, knobs: { handover: { enabled: false, contextPercent: 70, packageMb: 7 } } })
     try {
         assert.equal(await disabled.manager.afterTurn(ref, { sessionId: baseSession, agent: { session: {} } }), false)
         assert.equal(disabled.bridge.calls.length, 0)

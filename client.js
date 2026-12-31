@@ -728,8 +728,8 @@ window.__ModuleLoader__.load({
             h(Row, { label: "上下文阈值", error: field_hint("handover.contextPercent") },
               h(NumberField, { value: draft.handover.contextPercent, bad: bad("handover.contextPercent"), ariaLabel: "自动交接上下文阈值百分比", unit: "%", min: 1, max: 100, onChange: value => patch("handover", "contextPercent", value) })
             ),
-            h(Row, { label: "会话包体阈值", error: field_hint("handover.packageMb") },
-              h(NumberField, { value: draft.handover.packageMb, bad: bad("handover.packageMb"), ariaLabel: "自动交接会话包体阈值 MB", unit: "MB", min: 1, max: 1024, onChange: value => patch("handover", "packageMb", value) })
+            h(Row, { label: "模型请求体阈值", error: field_hint("handover.packageMb") },
+              h(NumberField, { value: draft.handover.packageMb, bad: bad("handover.packageMb"), ariaLabel: "自动交接模型请求体阈值 MB", unit: "MB", min: 1, max: 1024, onChange: value => patch("handover", "packageMb", value) })
             )
           ) : null
         ),
