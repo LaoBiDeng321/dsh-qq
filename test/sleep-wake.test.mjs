@@ -123,7 +123,7 @@ test('random wake is suppressed from bedtime opening through wake opening', () =
     assert.equal(sleep_wake_window(knobs, local_ms(2026, 12, 31, 12, 0)), false)
 })
 
-test('scheduler wakes owners and groups once per occurrence and persists dedupe state', async () => {
+test('scheduler wakes owners once per occurrence and persists dedupe state', async () => {
     const dir = temp_dir()
     const knobs = make_knobs()
     let now = local_ms(2026, 12, 31, 1, 55, 10)
@@ -141,21 +141,20 @@ test('scheduler wakes owners and groups once per occurrence and persists dedupe 
     scheduler.start()
     await flush()
     assert.equal(typeof interval_fn, 'function')
-    assert.deepEqual(calls.map(call => `${call.event.kind}:${call.ref.type}:${call.ref.id}`), ['bed:private:10001', 'bed:group:900001'])
+    assert.deepEqual(calls.map(call => `${call.event.kind}:${call.ref.type}:${call.ref.id}`), ['bed:private:10001'])
     assert.match(calls[0].prompt, /作息·睡前/)
     assert.match(calls[0].prompt, /^\[\d{4}:\d{2}:\d{2},\d{2}:\d{2}:\d{2}\]\[私聊\]\[10001/)
-    assert.match(calls[1].prompt, /^\[\d{4}:\d{2}:\d{2},\d{2}:\d{2}:\d{2}\]\[群聊\]\[900001/)
 
     scheduler.tick()
     await flush()
-    assert.equal(calls.length, 2)
+    assert.equal(calls.length, 1)
     const saved = JSON.parse(fs.readFileSync(path.join(dir, 'sleep-wakes.json'), 'utf8'))
-    assert.equal(Object.keys(saved.sent).length, 2)
+    assert.equal(Object.keys(saved.sent).length, 1)
 
     now = local_ms(2026, 12, 31, 7, 1, 10)
     scheduler.tick()
     await flush()
-    assert.deepEqual(calls.slice(2).map(call => `${call.event.kind}:${call.ref.type}:${call.ref.id}`), ['wake:private:10001', 'wake:group:900001'])
+    assert.deepEqual(calls.slice(1).map(call => `${call.event.kind}:${call.ref.type}:${call.ref.id}`), ['wake:private:10001'])
     scheduler.dispose()
 
     // 重载后同一次唤醒不会重发。
@@ -187,7 +186,7 @@ test('scheduler wakes owners and groups once per occurrence and persists dedupe 
     })
     next_day.start()
     await flush()
-    assert.equal(next_calls.length, 2)
+    assert.equal(next_calls.length, 1)
     next_day.dispose()
 })
 
@@ -207,7 +206,8 @@ test('scheduler honors per-room disable and sleep.enabled false', async () => {
     })
     scheduler.start()
     await flush()
-    assert.deepEqual(calls, [{ type: 'group', id: '900001', name: '' }])
+    // 群聊按访客处理、不再主动唤醒；私聊被禁用后就没有任何作息唤醒目标。
+    assert.deepEqual(calls, [])
     scheduler.dispose()
 
     const disabled_calls = []

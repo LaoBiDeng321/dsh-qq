@@ -20,6 +20,7 @@ import { register_settings_api } from './lib/config/settings-api.mjs'
 import { segmentText, renderMessage, inQuietHours, matchedTrigger, groupWakeDecision, splitLines, chunksOf } from './lib/chat/message_rules.mjs'
 import { createOutbound } from './lib/chat/outbound.mjs'
 import { with_chat_header } from './lib/chat/chat_header.mjs'
+import { role_of, private_allowed, ROLE_ADMIN } from './lib/chat/roles.mjs'
 
 export { segmentText, renderMessage, matchedTrigger, groupWakeDecision, splitLines, chunksOf }
 
@@ -395,7 +396,7 @@ export function apply(ctx, config = {}) {
                 if (group) {
                     if (!(localKnobs.access.groups ?? []).map(String).includes(ref.id)) return
                 }
-                else if (!(localKnobs.access.owners ?? []).map(String).includes(ref.id)) return
+                else if (!private_allowed(localKnobs, ref.id)) return
 
                 const imageIds = []
                 const imageParts = []
@@ -495,7 +496,7 @@ export function apply(ctx, config = {}) {
                 if (peer === '' || peer === String(selfUin)) return
                 const ref = { type: 'private', id: peer, name: '' }
                 const localKnobs = knobsFor(ref)
-                if (!(localKnobs.access.owners ?? []).map(String).includes(peer)) return
+                if (!private_allowed(localKnobs, peer)) return
                 messageBuffer.noteInputStatus(ref, post.event_type)
                 return
             }
@@ -524,6 +525,12 @@ export function apply(ctx, config = {}) {
             if (plan === null) return
             let ref = plan.ref
             if (ref.type === 'group') ref = await resolveGroupRef(ref.id, ref.name)
+            // 主动唤醒（事件触发）只对管理员私聊生效；群聊与访客私聊只被动回复，
+            // 事件降级为「只记录」，等这个房间下一次真实回合再拼进上下文。
+            if (plan.wake && role_of(localKnobs, ref) !== ROLE_ADMIN) {
+                plan.wake = false
+                plan.reason = 'guest_passive'
+            }
             const when = Number(post.time) > 0 ? Number(post.time) * 1000 : now
             // 戳一戳事件的主角是两个 QQ 号，注入前解析成「名字(ID)」，模型不用对着裸号猜人。
             const pokeNames = key === 'notify/poke' ? await resolveEventNames(ref, post) : null

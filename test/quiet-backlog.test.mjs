@@ -97,7 +97,8 @@ test('睡前唤醒不取积压；起床唤醒把睡着期间的消息拼在提�
     })
     scheduler.start()
     await flush()
-    assert.equal(calls.length, 2)
+    // 群聊一律按访客处理，作息唤醒只针对管理员私聊，因此只有私聊会被睡前唤醒。
+    assert.equal(calls.length, 1)
     for (const call of calls) {
         assert.equal(call.event.kind, 'bed')
         assert.equal(call.prompt.includes(QUIET_MESSAGES_TITLE), false)
@@ -112,7 +113,7 @@ test('睡前唤醒不取积压；起床唤醒把睡着期间的消息拼在提�
     backlog.push(groupRef, { line: '[2026:12:31,03:20:00][900001:测试群][小红]：早上好', imageParts: [] }, local_ms(2026, 12, 31, 3, 20))
     scheduler.tick()
     await flush()
-    assert.equal(calls.length, 2)
+    assert.equal(calls.length, 1)
     assert.equal(backlog.count(privateRef), 1)
     assert.equal(backlog.count(groupRef), 1)
 
@@ -120,9 +121,9 @@ test('睡前唤醒不取积压；起床唤醒把睡着期间的消息拼在提�
     now = local_ms(2026, 12, 31, 7, 1, 5)
     scheduler.tick()
     await flush()
-    assert.equal(calls.length, 4)
-    const wakeCalls = calls.slice(2)
-    assert.deepEqual(wakeCalls.map(call => `${call.event.kind}:${call.ref.type}:${call.ref.id}`), ['wake:private:10001', 'wake:group:900001'])
+    assert.equal(calls.length, 2)
+    const wakeCalls = calls.slice(1)
+    assert.deepEqual(wakeCalls.map(call => `${call.event.kind}:${call.ref.type}:${call.ref.id}`), ['wake:private:10001'])
 
     const privateCall = wakeCalls[0]
     assert.match(privateCall.prompt, /【作息·起床】/)
@@ -133,18 +134,13 @@ test('睡前唤醒不取积压；起床唤醒把睡着期间的消息拼在提�
     assert.equal(privateCall.event.quietEntries, 1)
     assert.deepEqual(privateCall.event.imageParts, [{ type: 'image', id: 'img1' }])
 
-    const groupCall = wakeCalls[1]
-    assert.match(groupCall.prompt, /请向群里的大家自然地问声早/)
-    assert.ok(groupCall.prompt.indexOf('请向群里的大家自然地问声早') < groupCall.prompt.indexOf(QUIET_MESSAGES_TITLE))
-    assert.match(groupCall.prompt, /\[2026:12:31,03:20:00\]\[900001:测试群\]\[小红\]：早上好/)
-    assert.equal(groupCall.event.quietEntries, 1)
-    assert.deepEqual(groupCall.event.imageParts, [])
     assert.equal(backlog.count(privateRef), 0)
-    assert.equal(backlog.count(groupRef), 0)
+    // 群聊不再主动唤醒，睡着期间的群消息继续留在积压里，等群里有真实消息时再说。
+    assert.equal(backlog.count(groupRef), 1)
 
     scheduler.tick()
     await flush()
-    assert.equal(calls.length, 4)
+    assert.equal(calls.length, 2)
     scheduler.dispose()
 })
 
@@ -174,18 +170,14 @@ test('免打扰已结束但起床唤醒还没到点时，积压留到起床唤�
     now = local_ms(2026, 12, 31, 7, 5, 5)
     scheduler.tick()
     await flush()
-    assert.equal(calls.length, 2)
+    assert.equal(calls.length, 1)
     const privateCall = calls.find(call => call.ref.type === 'private')
-    const groupCall = calls.find(call => call.ref.type === 'group')
+    assert.equal(calls.some(call => call.ref.type === 'group'), false)
     assert.equal(privateCall.event.kind, 'wake')
     assert.match(privateCall.prompt, /作息·起床/)
     assert.ok(privateCall.prompt.indexOf('请向对方自然地问声早') < privateCall.prompt.indexOf(QUIET_MESSAGES_TITLE))
     assert.match(privateCall.prompt, /\[2026:12:31,03:10:00\]\[小明\]：早安前的问题/)
     assert.equal(privateCall.event.quietEntries, 1)
-    // 没有积压的群照常只发起床问候，不带睡着期间消息块。
-    assert.equal(groupCall.event.kind, 'wake')
-    assert.equal(groupCall.prompt.includes(QUIET_MESSAGES_TITLE), false)
-    assert.equal(groupCall.event.quietEntries, 0)
     assert.equal(backlog.count(ref), 0)
     scheduler.dispose()
 })

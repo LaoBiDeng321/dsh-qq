@@ -32,7 +32,7 @@ const raw_sample = {
 test('read normalizes legacy lists without exposing token', () => {
   const dir = workspace(raw_sample)
   const config = read_config(dir, {})
-  assert.deepEqual(config.values.access, { owners: ['123456'], groups: ['900001'], triggerNames: ['小助手', '在吗'] })
+  assert.deepEqual(config.values.access, { owners: ['123456'], guests: [], groups: ['900001'], triggerNames: ['小助手', '在吗'] })
   assert.equal(config.meta.token_source, 'config')
   assert.equal(config.meta.token_in_config, true)
   assert.equal(JSON.stringify(config).includes('secret-token-value'), false)
@@ -88,6 +88,24 @@ test('reload flag on connection change and token update/clear', () => {
   assert.equal(Object.hasOwn(read_raw(dir).onebot, 'token'), false)
   assert.equal(cleared.meta.token_source, 'none')
   assert.equal(JSON.stringify(cleared).includes('new-token'), false)
+})
+
+test('guest whitelist is normalized, saved and cannot overlap with admins', () => {
+  const dir = workspace(raw_sample)
+  const saved = save_config(dir, {
+    access: { owners: '123456, 234567', guests: '345678，456789', groups: ['900001'], triggerNames: ['小助手'] },
+  }, {})
+  assert.deepEqual(saved.values.access.owners, ['123456', '234567'])
+  assert.deepEqual(saved.values.access.guests, ['345678', '456789'])
+  assert.deepEqual(read_raw(dir).access.guests, ['345678', '456789'])
+  assert.throws(
+    () => save_config(dir, { access: { guests: ['123456'] } }, {}),
+    error => error instanceof Config_error && error.field === 'access.guests' && /不能同时在管理员和访客名单中/.test(error.message),
+  )
+  assert.throws(
+    () => save_config(dir, { access: { guests: ['abc'] } }, {}),
+    error => error instanceof Config_error && error.field === 'access.guests' && /不是有效的 QQ 号/.test(error.message),
+  )
 })
 
 test('invalid input throws and leaves file byte-for-byte intact', () => {

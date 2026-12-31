@@ -2,115 +2,164 @@ window.__ModuleLoader__.load({
   id: "dsh-qq",
   factory: (require) => {
     const React = require("react");
+    const { Toast, IconWarningOutlineRegular } = require("@deepseek-ai/dsh-client-ui-primitives/client");
     const h = React.createElement;
     const { useState, useEffect, useRef, Fragment } = React;
     const API = "/dsh-qq/api/config";
 
     const CSS = `
-.dsh_qq_root{box-sizing:border-box;width:100%;max-width:820px;margin:0 auto;padding:8px 0 32px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5}
+.dsh_qq_root{
+  --dsh_qq_color_text:var(--dsw-alias-label-primary);
+  --dsh_qq_color_text_secondary:var(--dsw-alias-label-secondary);
+  --dsh_qq_color_text_tertiary:var(--dsw-alias-label-tertiary);
+  --dsh_qq_color_surface:var(--dsw-alias-bg-layer-1);
+  --dsh_qq_color_hover:var(--dsw-alias-interactive-bg-hover);
+  --dsh_qq_color_active:var(--dsw-alias-interactive-bg-active);
+  --dsh_qq_color_border:var(--dsw-alias-border-l2);
+  --dsh_qq_color_border_outline:var(--dsw-alias-border-l3);
+  --dsh_qq_color_border_control:var(--dsw-alias-border-l4);
+  --dsh_qq_color_focus:var(--dsw-alias-state-business-primary);
+  --dsh_qq_color_error:var(--dsw-alias-state-error-primary);
+  --dsh_qq_color_switch_off:var(--dsw-alias-border-l3);
+  --dsh_qq_color_switch_thumb:var(--dsw-alias-switch-thumb);
+  --dsh_qq_color_primary_fill:var(--dsw-alias-button-primary-fill);
+  --dsh_qq_color_primary_fill_hover:var(--dsw-alias-button-primary-hover);
+  --dsh_qq_color_on_primary:var(--dsw-alias-label-primary-foreground);
+  --dsh_qq_color_panel_fill:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-layer-2));
+  --dsh_qq_color_panel_stroke:var(--dsw-alias-settings-card-stroke,var(--dsw-alias-border-l4));
+  --dsh_qq_color_mask:var(--dsw-alias-bg-mask-1,rgba(0,0,0,.24));
+  --dsh_qq_color_select_option:var(--dsw-alias-bg-layer-2);
+  --dsh_qq_radius_inline:var(--dsw-radius-sm,8px);
+  --dsh_qq_radius_control:var(--dsw-radius-md,12px);
+  --dsh_qq_radius_dialog:var(--dsw-radius-lg,16px);
+  --dsh_qq_radius_panel:var(--dsw-radius-xl,20px);
+  --dsh_qq_space_1:8px;
+  --dsh_qq_space_2:16px;
+  --dsh_qq_space_3:24px;
+  --dsh_qq_space_4:32px;
+  --dsh_qq_font_size_xs:12px;
+  --dsh_qq_font_size_sm:13px;
+  --dsh_qq_font_size_md:14px;
+  --dsh_qq_font_size_title:18px;
+  --dsh_qq_line_height_xs:18px;
+  --dsh_qq_line_height_sm:20px;
+  --dsh_qq_line_height_md:22px;
+  --dsh_qq_line_height_title:28px;
+  --dsh_qq_control_height:32px;
+  --dsh_qq_control_height_compact:24px;
+  --dsh_qq_focus_ring:2px solid var(--dsh_qq_color_focus);
+  --dsh_qq_transition:.12s ease;
+  box-sizing:border-box;width:100%;max-width:820px;margin:0 auto;padding:var(--dsh_qq_space_1) 0 var(--dsh_qq_space_4);color:var(--dsh_qq_color_text);font-size:var(--dsh_qq_font_size_sm);line-height:var(--dsh_qq_line_height_sm)
+}
 .dsh_qq_root *{box-sizing:border-box}
-.dsh_qq_hero{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;margin:0 0 8px;padding:8px 0 24px;border-bottom:1px solid var(--dsw-alias-border-l2)}
-.dsh_qq_hero_copy{min-width:0;display:flex;flex-direction:column;gap:8px;flex:1 1 320px}
-.dsh_qq_hero_heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.dsh_qq_hero_title{margin:0;font-size:24px;font-weight:600;line-height:32px;color:var(--dsw-alias-label-primary)}
-.dsh_qq_hero_version{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:999px;background:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);font-size:12px;font-weight:400;line-height:1.5;white-space:nowrap}
-.dsh_qq_hero_desc{margin:0;font-size:13px;line-height:1.5;color:var(--dsw-alias-label-secondary)}
-.dsh_qq_github{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:112px;padding:16px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);text-decoration:none;transition:background .12s,border-color .12s;flex:none}
-.dsh_qq_github .dsh_qq_icon{width:24px;height:24px}
-.dsh_qq_star_hint{font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary);text-align:center;white-space:nowrap}
-.dsh_qq_github:hover{background:var(--dsw-alias-interactive-bg-hover);border-color:var(--dsw-alias-label-secondary)}
-.dsh_qq_github:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
-.dsh_qq_section{padding:24px 0;border-top:1px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;gap:16px}
-.dsh_qq_section:first-of-type{border-top:0;padding-top:0}
-.dsh_qq_section_head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
-.dsh_qq_section_title{margin:0;font-size:14px;font-weight:600;line-height:1.5;color:var(--dsw-alias-label-primary)}
-.dsh_qq_section_meta{font-size:12px;color:var(--dsw-alias-label-secondary);line-height:1.5;text-align:right}
-.dsh_qq_group{display:flex;flex-direction:column;gap:16px;padding-top:16px;border-top:1px solid var(--dsw-alias-border-l2)}
-.dsh_qq_group_lead{padding-top:0;border-top:0}
-.dsh_qq_group_head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
-.dsh_qq_group_title{margin:0;font-size:13px;font-weight:600;line-height:1.5;color:var(--dsw-alias-label-primary)}
-.dsh_qq_group_meta{font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary);text-align:right}
-.dsh_qq_advanced{display:flex;flex-direction:column;gap:16px}
-.dsh_qq_disclosure{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;line-height:1.5;cursor:pointer;transition:color .12s}
-.dsh_qq_disclosure:hover{color:var(--dsw-alias-label-primary)}
-.dsh_qq_disclosure:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
-.dsh_qq_disclosure .dsh_qq_icon{width:12px;height:12px;transition:transform .12s}
+.dsh_qq_hero{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:var(--dsh_qq_space_2);margin:0;padding:var(--dsh_qq_space_1) 0 var(--dsh_qq_space_3)}
+.dsh_qq_hero_copy{min-width:0;display:flex;flex-direction:column;gap:var(--dsh_qq_space_1);flex:1 1 320px}
+.dsh_qq_hero_heading{display:flex;align-items:center;flex-wrap:wrap;gap:var(--dsh_qq_space_1)}
+.dsh_qq_hero_title{margin:0;font-size:var(--dsh_qq_font_size_title);font-weight:500;line-height:var(--dsh_qq_line_height_title);color:var(--dsh_qq_color_text)}
+.dsh_qq_hero_version{display:inline-flex;align-items:center;height:var(--dsh_qq_control_height_compact);padding:0 var(--dsh_qq_space_1);border-radius:var(--dsh_qq_radius_inline);background:var(--dsh_qq_color_hover);color:var(--dsh_qq_color_text_secondary);font-size:var(--dsh_qq_font_size_xs);font-weight:400;line-height:var(--dsh_qq_line_height_xs);white-space:nowrap}
+.dsh_qq_hero_desc{margin:0;font-size:var(--dsh_qq_font_size_sm);line-height:var(--dsh_qq_line_height_sm);color:var(--dsh_qq_color_text_secondary)}
+.dsh_qq_github{display:inline-flex;align-items:center;justify-content:center;gap:var(--dsh_qq_space_1);flex:none;height:var(--dsh_qq_control_height);padding:0 var(--dsh_qq_space_2);border:0.5px solid var(--dsh_qq_color_border_outline);border-radius:var(--dsh_qq_radius_control);background:transparent;color:var(--dsh_qq_color_text);font-size:var(--dsh_qq_font_size_sm);font-weight:500;line-height:var(--dsh_qq_line_height_sm);text-decoration:none;transition:background var(--dsh_qq_transition)}
+.dsh_qq_github .dsh_qq_icon{width:16px;height:16px}
+.dsh_qq_star_hint{white-space:nowrap}
+.dsh_qq_github:hover{background:var(--dsh_qq_color_hover)}
+.dsh_qq_github:focus-visible{outline:var(--dsh_qq_focus_ring);outline-offset:2px}
+.dsh_qq_section{display:flex;flex-direction:column;gap:var(--dsh_qq_space_1);min-width:0}
+.dsh_qq_section + .dsh_qq_section{margin-top:var(--dsh_qq_space_3)}
+.dsh_qq_section_head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--dsh_qq_space_1) var(--dsh_qq_space_2);min-height:var(--dsh_qq_control_height_compact)}
+.dsh_qq_section_title{margin:0;font-size:var(--dsh_qq_font_size_md);font-weight:600;line-height:var(--dsh_qq_line_height_md);color:var(--dsh_qq_color_text)}
+.dsh_qq_section_meta{font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);color:var(--dsh_qq_color_text_secondary);text-align:right}
+.dsh_qq_panel{display:flex;flex-direction:column;min-width:0;padding:0 var(--dsh_qq_space_2);border:0.5px solid var(--dsh_qq_color_panel_stroke);border-radius:var(--dsh_qq_radius_panel);background:var(--dsh_qq_color_panel_fill)}
+.dsh_qq_group{display:flex;flex-direction:column;gap:var(--dsh_qq_space_2);min-width:0;padding:var(--dsh_qq_space_2) 0;border-top:0.5px solid var(--dsh_qq_color_border)}
+.dsh_qq_group:first-child{border-top:0}
+.dsh_qq_group_head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:var(--dsh_qq_space_1) var(--dsh_qq_space_2)}
+.dsh_qq_group_title{margin:0;font-size:var(--dsh_qq_font_size_sm);font-weight:600;line-height:var(--dsh_qq_line_height_sm);color:var(--dsh_qq_color_text)}
+.dsh_qq_group_meta{font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);color:var(--dsh_qq_color_text_secondary);text-align:right}
+.dsh_qq_advanced{display:flex;flex-direction:column;min-width:0}
+.dsh_qq_disclosure{display:inline-flex;align-items:center;gap:var(--dsh_qq_space_1);height:var(--dsh_qq_control_height_compact);padding:0;border:0;border-radius:var(--dsh_qq_radius_inline);background:transparent;color:var(--dsh_qq_color_text_secondary);font-family:inherit;font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);cursor:pointer;transition:color var(--dsh_qq_transition)}
+.dsh_qq_disclosure:hover{color:var(--dsh_qq_color_text)}
+.dsh_qq_disclosure:focus-visible{outline:var(--dsh_qq_focus_ring);outline-offset:2px}
+.dsh_qq_disclosure .dsh_qq_icon{width:12px;height:12px;transition:transform var(--dsh_qq_transition)}
 .dsh_qq_disclosure[aria-expanded="true"] .dsh_qq_icon{transform:rotate(180deg)}
-.dsh_qq_row{display:grid;grid-template-columns:minmax(128px,200px) minmax(0,1fr);gap:24px;align-items:center}
+.dsh_qq_row{display:grid;grid-template-columns:minmax(128px,168px) minmax(0,1fr);gap:var(--dsh_qq_space_3);align-items:center;min-width:0}
 .dsh_qq_row_top{align-items:start}
-.dsh_qq_row_label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;min-height:32px}
-.dsh_qq_label{font-size:13px;color:var(--dsw-alias-label-primary)}
-.dsh_qq_tag{font-size:12px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
-.dsh_qq_control{min-width:0;display:flex;flex-direction:column;gap:8px}
+.dsh_qq_row_label{display:flex;align-items:center;flex-wrap:wrap;gap:var(--dsh_qq_space_1);min-width:0;min-height:var(--dsh_qq_control_height)}
+.dsh_qq_label{font-size:var(--dsh_qq_font_size_sm);font-weight:500;line-height:var(--dsh_qq_line_height_sm);color:var(--dsh_qq_color_text)}
+.dsh_qq_tag{font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);color:var(--dsh_qq_color_text_secondary);white-space:nowrap}
+.dsh_qq_control{min-width:0;display:flex;flex-direction:column;gap:var(--dsh_qq_space_1)}
 .dsh_qq_control_end{align-items:flex-end}
 .dsh_qq_control_end .dsh_qq_error{text-align:right}
-.dsh_qq_input{width:100%;height:32px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:1.5;outline:none;padding:0 8px;transition:border-color .12s}
-.dsh_qq_input::placeholder{color:var(--dsw-alias-label-secondary);opacity:.7}
-.dsh_qq_input:focus{border-color:var(--dsw-alias-brand-primary)}
-.dsh_qq_input:disabled{opacity:.55;cursor:not-allowed}
-.dsh_qq_input_bad,.dsh_qq_input_bad:focus{border-color:var(--dsw-alias-state-error-primary)}
-.dsh_qq_input_bare{flex:1;width:auto;min-width:0;height:100%;border:0;border-radius:0;background:transparent}
+.dsh_qq_input,.dsh_qq_whitelist_select{width:100%;height:var(--dsh_qq_control_height);border:0.5px solid var(--dsh_qq_color_border_control);border-radius:var(--dsh_qq_radius_control);background:var(--dsh_qq_color_surface);color:var(--dsh_qq_color_text);font-family:inherit;font-size:var(--dsh_qq_font_size_sm);line-height:var(--dsh_qq_line_height_sm);outline:none;padding:0 var(--dsh_qq_space_1);transition:border-color var(--dsh_qq_transition)}
+.dsh_qq_input::placeholder{color:var(--dsh_qq_color_text_tertiary)}
+.dsh_qq_input:focus,.dsh_qq_whitelist_select:focus{border-color:var(--dsh_qq_color_focus)}
+.dsh_qq_input:disabled{opacity:.5;cursor:not-allowed}
+.dsh_qq_input_bad,.dsh_qq_input_bad:focus{border-color:var(--dsh_qq_color_error)}
+.dsh_qq_input_bare{flex:1;width:auto;min-width:0;height:100%;border:0;border-radius:0;background:transparent;padding:0 0 0 var(--dsh_qq_space_1)}
 .dsh_qq_select{color-scheme:light;cursor:pointer}
-.dsh_qq_select option{background-color:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}
+.dsh_qq_select option{background-color:var(--dsh_qq_color_select_option);color:var(--dsh_qq_color_text)}
 :is(body,html)[data-ds-dark-theme] .dsh_qq_select{color-scheme:dark}
-.dsh_qq_select:disabled{color:var(--dsw-alias-label-secondary);cursor:default}
-.dsh_qq_field{display:flex;align-items:center;width:100%;height:32px;min-width:0;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-base);transition:border-color .12s}
-.dsh_qq_field:focus-within{border-color:var(--dsw-alias-brand-primary)}
-.dsh_qq_field_bad,.dsh_qq_field_bad:focus-within{border-color:var(--dsw-alias-state-error-primary)}
-.dsh_qq_field_btn{flex:none;align-self:stretch;padding:0 8px;border:0;border-radius:0 5px 5px 0;background:transparent;color:var(--dsw-alias-brand-primary);font-family:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
-.dsh_qq_field_btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
-.dsh_qq_field_btn:disabled{color:var(--dsw-alias-label-secondary);opacity:.55;cursor:default}
-.dsh_qq_field_btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
+.dsh_qq_select:disabled{color:var(--dsh_qq_color_text_secondary);cursor:default;opacity:.5}
+.dsh_qq_whitelist_select{flex:none;width:96px;padding:0 var(--dsh_qq_space_1)}
+.dsh_qq_field{display:flex;align-items:center;width:100%;height:var(--dsh_qq_control_height);min-width:0;border:0.5px solid var(--dsh_qq_color_border_control);border-radius:var(--dsh_qq_radius_control);background:var(--dsh_qq_color_surface);transition:border-color var(--dsh_qq_transition)}
+.dsh_qq_field:focus-within{border-color:var(--dsh_qq_color_focus)}
+.dsh_qq_field_bad,.dsh_qq_field_bad:focus-within{border-color:var(--dsh_qq_color_error)}
+.dsh_qq_action_row{display:flex;align-items:center;gap:8px;min-width:0}
+.dsh_qq_action_row .dsh_qq_input{flex:1;width:auto;min-width:0}
+.dsh_qq_action_row .dsh_qq_btn{flex:none}
 .dsh_qq_mono{font-family:var(--dsw-font-mono,monospace)}
-.dsh_qq_unit{flex:none;padding:0 8px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
-.dsh_qq_error{font-size:12px;line-height:1.5;color:var(--dsw-alias-state-error-primary)}
-.dsh_qq_switch{position:relative;width:36px;height:20px;padding:0;border:0;border-radius:999px;background:var(--dsw-alias-border-l2);cursor:pointer;flex:none;transition:background .15s}
-.dsh_qq_switch[aria-checked="true"]{background:var(--dsw-alias-brand-primary)}
+.dsh_qq_unit{flex:none;padding:0 var(--dsh_qq_space_1) 0 0;font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);color:var(--dsh_qq_color_text_secondary);white-space:nowrap}
+.dsh_qq_error{font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);color:var(--dsh_qq_color_error)}
+.dsh_qq_switch{position:relative;width:36px;height:20px;padding:2px;border:0;border-radius:999px;background:var(--dsh_qq_color_switch_off);cursor:pointer;flex:none;transition:background var(--dsh_qq_transition)}
+.dsh_qq_switch[aria-checked="true"]{background:var(--dsh_qq_color_primary_fill)}
 .dsh_qq_switch:disabled{opacity:.5;cursor:not-allowed}
-.dsh_qq_switch:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
-.dsh_qq_switch_thumb{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-switch-thumb,#fff);transition:transform .15s}
-.dsh_qq_switch[aria-checked="true"] .dsh_qq_switch_thumb{transform:translateX(16px)}
-.dsh_qq_theme_row{display:flex;justify-content:flex-end;gap:8px;width:100%}
-.dsh_qq_theme_opt{flex:none;min-width:88px;display:flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 16px;border-radius:6px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;cursor:pointer;transition:border-color .12s,color .12s}
-.dsh_qq_theme_opt:hover{border-color:var(--dsw-alias-label-secondary)}
-.dsh_qq_theme_opt[aria-checked="true"]{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}
-.dsh_qq_theme_opt:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
-.dsh_qq_segments{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;width:100%}
-.dsh_qq_segment{flex:none;display:flex;align-items:center;justify-content:center;height:32px;padding:0 16px;border-radius:6px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;cursor:pointer;transition:border-color .12s,color .12s}
-.dsh_qq_segment:hover{border-color:var(--dsw-alias-label-secondary)}
-.dsh_qq_segment[aria-checked="true"]{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}
-.dsh_qq_segment:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.dsh_qq_switch:focus-visible{outline:var(--dsh_qq_focus_ring);outline-offset:2px}
+.dsh_qq_switch_thumb{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dsh_qq_color_switch_thumb);transition:transform var(--dsh_qq_transition)}
+.dsh_qq_switch[aria-checked="true"] .dsh_qq_switch_thumb{background:var(--dsh_qq_color_on_primary);transform:translateX(16px)}
+.dsh_qq_theme_row{display:flex;justify-content:flex-end;gap:var(--dsh_qq_space_1);width:100%;min-width:0}
+.dsh_qq_segments{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:var(--dsh_qq_space_1);width:100%;min-width:0}
+.dsh_qq_theme_opt,.dsh_qq_segment{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:var(--dsh_qq_space_1);height:var(--dsh_qq_control_height);padding:0 var(--dsh_qq_space_2);border:0.5px solid var(--dsh_qq_color_border_outline);border-radius:var(--dsh_qq_radius_control);background:transparent;color:var(--dsh_qq_color_text);font-family:inherit;font-size:var(--dsh_qq_font_size_sm);font-weight:500;line-height:var(--dsh_qq_line_height_sm);cursor:pointer;white-space:nowrap;transition:background var(--dsh_qq_transition),color var(--dsh_qq_transition)}
+.dsh_qq_theme_opt{min-width:88px}
+.dsh_qq_theme_opt:hover,.dsh_qq_segment:hover{background:var(--dsh_qq_color_hover)}
+.dsh_qq_theme_opt[aria-checked="true"],.dsh_qq_segment[aria-checked="true"]{border-color:transparent;background:var(--dsh_qq_color_primary_fill);color:var(--dsh_qq_color_on_primary)}
+.dsh_qq_theme_opt[aria-checked="true"]:hover,.dsh_qq_segment[aria-checked="true"]:hover{background:var(--dsh_qq_color_primary_fill_hover)}
+.dsh_qq_theme_opt:focus-visible,.dsh_qq_segment:focus-visible{outline:var(--dsh_qq_focus_ring);outline-offset:2px}
 .dsh_qq_icon{width:16px;height:16px;flex:none;display:block}
-.dsh_qq_banner{padding:8px 16px;border-radius:6px;font-size:13px;line-height:1.5;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);margin:0 0 16px;white-space:pre-wrap}
-.dsh_qq_banner_error{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}
-.dsh_qq_banner_success{border-color:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary)}
-.dsh_qq_banner_warn{border-color:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-state-warn-primary)}
-.dsh_qq_list{display:flex;flex-direction:column;gap:8px;min-width:0}
-.dsh_qq_cards{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.dsh_qq_card{display:inline-flex;align-items:center;min-width:0;max-width:100%;height:24px;padding:0 0 0 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-base)}
-.dsh_qq_card_text{min-width:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.5;color:var(--dsw-alias-label-primary)}
-.dsh_qq_card_remove{flex:none;align-self:stretch;width:24px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:0 5px 5px 0;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:color .12s,background .12s}
+.dsh_qq_banner{margin:0 0 var(--dsh_qq_space_2);padding:var(--dsh_qq_space_1) var(--dsh_qq_space_2);border:0.5px solid var(--dsh_qq_color_border);border-radius:var(--dsh_qq_radius_control);color:var(--dsh_qq_color_text_secondary);font-size:var(--dsh_qq_font_size_sm);line-height:var(--dsh_qq_line_height_sm);white-space:pre-wrap}
+.dsh_qq_banner_error{border-color:var(--dsh_qq_color_error);color:var(--dsh_qq_color_error)}
+.dsh_qq_list{display:flex;flex-direction:column;gap:var(--dsh_qq_space_1);min-width:0}
+.dsh_qq_cards{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--dsh_qq_space_1)}
+.dsh_qq_card{display:inline-flex;align-items:center;min-width:0;max-width:100%;height:var(--dsh_qq_control_height_compact);padding:0 0 0 var(--dsh_qq_space_1);border:0.5px solid var(--dsh_qq_color_border_outline);border-radius:var(--dsh_qq_radius_inline);background:var(--dsh_qq_color_surface)}
+.dsh_qq_card_text{min-width:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);color:var(--dsh_qq_color_text)}
+.dsh_qq_card_remove{flex:none;align-self:stretch;width:var(--dsh_qq_control_height_compact);display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:0 var(--dsh_qq_radius_inline) var(--dsh_qq_radius_inline) 0;background:transparent;color:var(--dsh_qq_color_text_secondary);cursor:pointer;transition:color var(--dsh_qq_transition),background var(--dsh_qq_transition)}
 .dsh_qq_card_remove .dsh_qq_icon{width:12px;height:12px}
-.dsh_qq_card_remove:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}
-.dsh_qq_card_remove:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
-.dsh_qq_footer{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:16px 0;margin-top:8px;border-top:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-base))}
-.dsh_qq_footer_info{margin-right:auto;font-size:12px;color:var(--dsw-alias-label-secondary);min-width:0;line-height:1.5}
-.dsh_qq_actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none}
+.dsh_qq_card_remove:hover{color:var(--dsh_qq_color_text);background:var(--dsh_qq_color_hover)}
+.dsh_qq_card_remove:focus-visible{outline:var(--dsh_qq_focus_ring);outline-offset:-2px}
+.dsh_qq_whitelist{display:flex;flex-direction:column;gap:var(--dsh_qq_space_1);min-width:0}
+.dsh_qq_whitelist_item{display:flex;flex-direction:column;gap:var(--dsh_qq_space_1);min-width:0}
+.dsh_qq_whitelist_row{display:flex;align-items:center;gap:var(--dsh_qq_space_1);min-height:var(--dsh_qq_control_height);min-width:0}
+.dsh_qq_whitelist_qq{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--dsh_qq_font_size_sm);line-height:var(--dsh_qq_line_height_sm);color:var(--dsh_qq_color_text)}
+.dsh_qq_whitelist_remove{flex:none;width:var(--dsh_qq_control_height);height:var(--dsh_qq_control_height);display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:var(--dsh_qq_radius_inline);background:transparent;color:var(--dsh_qq_color_text_secondary);cursor:pointer;transition:color var(--dsh_qq_transition),background var(--dsh_qq_transition)}
+.dsh_qq_whitelist_remove:hover{color:var(--dsh_qq_color_text);background:var(--dsh_qq_color_hover)}
+.dsh_qq_whitelist_remove:focus-visible{outline:var(--dsh_qq_focus_ring);outline-offset:-2px}
+.dsh_qq_footer{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:flex-end;gap:var(--dsh_qq_space_2);margin-top:var(--dsh_qq_space_3);padding:var(--dsh_qq_space_2) 0;border-top:0.5px solid var(--dsh_qq_color_border);background:var(--dsh_qq_color_panel_fill)}
+.dsh_qq_footer_info{margin-right:auto;font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);color:var(--dsh_qq_color_text_secondary);min-width:0}
+.dsh_qq_actions{display:flex;align-items:center;justify-content:flex-end;gap:var(--dsh_qq_space_1);flex:none}
 .dsh_qq_actions_wide{width:100%}
-.dsh_qq_btn{height:32px;padding:0 16px;border-radius:6px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
-.dsh_qq_btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
-.dsh_qq_btn:disabled{opacity:.5;cursor:default}
-.dsh_qq_btn_primary{background:var(--dsw-alias-brand-primary);border-color:transparent;color:var(--dsw-alias-label-primary-foreground,#fff)}
-.dsh_qq_btn_primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover,var(--dsw-alias-brand-primary))}
-.dsh_qq_btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
-.dsh_qq_overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.32)}
-.dsh_qq_dialog{width:100%;max-width:440px;display:flex;flex-direction:column;gap:16px;padding:24px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-overlay,var(--dsw-alias-bg-layer-1));box-shadow:var(--dsw-shadow-lv3);color:var(--dsw-alias-label-primary)}
-.dsh_qq_dialog_title{margin:0;font-size:14px;font-weight:600;line-height:1.5}
-.dsh_qq_dialog_body{margin:0;font-size:13px;line-height:1.5;color:var(--dsw-alias-label-secondary);word-break:break-word}
-.dsh_qq_dialog_actions{display:flex;justify-content:flex-end;gap:8px}
-.dsh_qq_loading{display:flex;flex-direction:column;gap:24px;padding:16px 0}
-.dsh_qq_skeleton{height:32px;border-radius:6px;background:var(--dsw-alias-border-l2);opacity:.45}
-@media(max-width:640px){.dsh_qq_row{grid-template-columns:1fr;gap:8px}.dsh_qq_row_label{min-height:0}.dsh_qq_footer{flex-wrap:wrap}.dsh_qq_actions{width:100%;justify-content:flex-end}.dsh_qq_footer_info{width:100%;margin-right:0}.dsh_qq_section_meta{text-align:left}}
+.dsh_qq_btn{height:var(--dsh_qq_control_height);padding:0 var(--dsh_qq_space_2);border:0.5px solid var(--dsh_qq_color_border_outline);border-radius:var(--dsh_qq_radius_control);background:transparent;color:var(--dsh_qq_color_text);font-family:inherit;font-size:var(--dsh_qq_font_size_sm);font-weight:500;line-height:var(--dsh_qq_line_height_sm);cursor:pointer;white-space:nowrap;transition:background var(--dsh_qq_transition)}
+.dsh_qq_btn:hover:not(:disabled){background:var(--dsh_qq_color_hover)}
+.dsh_qq_btn:active:not(:disabled){background:var(--dsh_qq_color_active)}
+.dsh_qq_btn:disabled{opacity:.4;cursor:not-allowed}
+.dsh_qq_btn_primary{border-color:transparent;background:var(--dsh_qq_color_primary_fill);color:var(--dsh_qq_color_on_primary)}
+.dsh_qq_btn_primary:hover:not(:disabled){background:var(--dsh_qq_color_primary_fill_hover)}
+.dsh_qq_btn:focus-visible{outline:var(--dsh_qq_focus_ring);outline-offset:2px}
+.dsh_qq_overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:var(--dsh_qq_space_2);background:var(--dsh_qq_color_mask);backdrop-filter:var(--dsw-mask-blur,none)}
+.dsh_qq_dialog{width:100%;max-width:440px;display:flex;flex-direction:column;gap:var(--dsh_qq_space_2);padding:var(--dsh_qq_space_3);border:0.5px solid var(--dsh_qq_color_panel_stroke);border-radius:var(--dsh_qq_radius_dialog);background:var(--dsh_qq_color_panel_fill);box-shadow:var(--dsw-elevation-prominent,var(--dsw-shadow-lv3));color:var(--dsh_qq_color_text)}
+.dsh_qq_dialog_title{margin:0;font-size:var(--dsh_qq_font_size_md);font-weight:600;line-height:var(--dsh_qq_line_height_md)}
+.dsh_qq_dialog_body{margin:0;font-size:var(--dsh_qq_font_size_sm);line-height:var(--dsh_qq_line_height_sm);color:var(--dsh_qq_color_text_secondary);word-break:break-word}
+.dsh_qq_dialog_actions{display:flex;justify-content:flex-end;gap:var(--dsh_qq_space_1)}
+.dsh_qq_loading{display:flex;flex-direction:column;gap:var(--dsh_qq_space_3);padding:var(--dsh_qq_space_2) 0}
+.dsh_qq_skeleton{height:var(--dsh_qq_control_height);border-radius:var(--dsh_qq_radius_control);background:var(--dsh_qq_color_border);opacity:.45}
+@media(max-width:640px){.dsh_qq_row{grid-template-columns:minmax(0,1fr);gap:var(--dsh_qq_space_1)}.dsh_qq_row_label{min-height:0}.dsh_qq_footer{flex-wrap:wrap}.dsh_qq_actions{width:100%;justify-content:flex-end}.dsh_qq_footer_info{width:100%;margin-right:0}.dsh_qq_section_meta{text-align:left}.dsh_qq_theme_row,.dsh_qq_segments{justify-content:flex-start;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.dsh_qq_root *{transition:none !important}}
 `;
 
     function to_draft(values) {
@@ -119,7 +168,10 @@ window.__ModuleLoader__.load({
         onebot: { url: v.onebot.url, botUin: v.onebot.botUin },
         access: {
           master: (v.access.owners || [])[0] || "",
-          whitelist: [...(v.access.owners || [])].slice(1),
+          whitelist: [
+            ...[...(v.access.owners || [])].slice(1).map(qq => ({ qq: String(qq), role: "admin" })),
+            ...(v.access.guests || []).map(qq => ({ qq: String(qq), role: "guest" })),
+          ],
           groups: [...(v.access.groups || [])],
           triggerNames: [...(v.access.triggerNames || [])],
         },
@@ -245,9 +297,23 @@ window.__ModuleLoader__.load({
     function owners_payload(access) {
       const master = String(access.master || "").trim();
       const whitelist = (access.whitelist || [])
-        .map(item => String(item).trim())
+        .filter(item => item && item.role === "admin")
+        .map(item => String(item.qq || "").trim())
         .filter(item => item !== "" && item !== master);
       return master === "" ? whitelist : [master, ...whitelist];
+    }
+
+    function guests_payload(access) {
+      const seen = new Set();
+      const guests = [];
+      for (const item of access.whitelist || []) {
+        if (!item || item.role !== "guest") continue;
+        const qq = String(item.qq || "").trim();
+        if (qq === "" || seen.has(qq)) continue;
+        seen.add(qq);
+        guests.push(qq);
+      }
+      return guests;
     }
 
     function Row({ label, tag, error, top, end, children }) {
@@ -264,12 +330,13 @@ window.__ModuleLoader__.load({
     }
 
     function Section({ title, action, meta, children }) {
+      const has_body = Array.isArray(children) ? children.some(Boolean) : Boolean(children);
       return h("section", { className: "dsh_qq_section" },
         h("div", { className: "dsh_qq_section_head" },
           h("h3", { className: "dsh_qq_section_title" }, title),
           action || (meta ? h("span", { className: "dsh_qq_section_meta" }, meta) : null)
         ),
-        children
+        has_body ? h("div", { className: "dsh_qq_panel" }, children) : null
       );
     }
 
@@ -383,11 +450,11 @@ window.__ModuleLoader__.load({
       }
 
       return h("div", { className: "dsh_qq_list" },
-        h("form", { className: `dsh_qq_field dsh_qq_list_form${error ? " dsh_qq_field_bad" : ""}`, onSubmit: add },
+        h("form", { className: "dsh_qq_action_row", onSubmit: add },
           h("input", {
             ref: input_ref,
             type: "text",
-            className: `dsh_qq_input dsh_qq_input_bare${mono ? " dsh_qq_mono" : ""}`,
+            className: `dsh_qq_input${mono ? " dsh_qq_mono" : ""}${error ? " dsh_qq_input_bad" : ""}`,
             value: text,
             placeholder: placeholder || "",
             "aria-label": ariaLabel,
@@ -395,7 +462,7 @@ window.__ModuleLoader__.load({
             spellCheck: false,
             onChange: (event) => set_text(event.target.value),
           }),
-          h("button", { type: "submit", className: "dsh_qq_field_btn", disabled: !can_add, "aria-label": `添加${ariaLabel}` }, "添加")
+          h("button", { type: "submit", className: "dsh_qq_btn", disabled: !can_add, "aria-label": `添加${ariaLabel}` }, "添加")
         ),
         error ? h("div", { className: "dsh_qq_error", role: "alert" }, error) : null,
         items.length > 0
@@ -412,6 +479,81 @@ window.__ModuleLoader__.load({
               ))
             )
           : null
+      );
+    }
+
+    const ADMIN_WARNING = "管理员可让当前 BOT 操作本机，请确认你信任此人。";
+    const WHITELIST_ROLES = [
+      { value: "guest", label: "访客" },
+      { value: "admin", label: "管理员" },
+    ];
+
+    function WhitelistField({ value, onChange, master, error }) {
+      const [qq_text, set_qq_text] = useState("");
+      const [role, set_role] = useState("guest");
+      const input_ref = useRef(null);
+      const items = Array.isArray(value) ? value : [];
+      const master_qq = String(master || "").trim();
+      const trimmed = qq_text.trim();
+      const can_add = trimmed !== "" && trimmed !== master_qq && !items.some(item => item.qq === trimmed);
+
+      function add(event) {
+        if (event) event.preventDefault();
+        if (!can_add) return;
+        onChange([...items, { qq: trimmed, role }]);
+        set_qq_text("");
+        if (input_ref.current) input_ref.current.focus();
+      }
+
+      function remove(index) {
+        onChange(items.filter((_, i) => i !== index));
+      }
+
+      function change_role(index, next_role) {
+        onChange(items.map((item, i) => (i === index ? { ...item, role: next_role } : item)));
+      }
+
+      const role_select = (current, ariaLabel, on_change) => h("select", {
+        className: `dsh_qq_whitelist_select dsh_qq_select`,
+        value: current,
+        "aria-label": ariaLabel,
+        onChange: (event) => on_change(event.target.value),
+      }, WHITELIST_ROLES.map(option => h("option", { key: option.value, value: option.value }, option.label)));
+
+      return h("div", { className: "dsh_qq_whitelist" },
+        items.map((item, index) => h("div", { key: `${index}-${item.qq}`, className: "dsh_qq_whitelist_item" },
+          h("div", { className: "dsh_qq_whitelist_row" },
+            h("span", { className: "dsh_qq_whitelist_qq dsh_qq_mono", title: item.qq }, item.qq),
+            role_select(item.role, `${item.qq} 的角色`, next_role => change_role(index, next_role)),
+            h("button", {
+              type: "button",
+              className: "dsh_qq_whitelist_remove",
+              "aria-label": `移除 ${item.qq}`,
+              title: "移除",
+              onClick: () => remove(index),
+            }, h(CloseIcon))
+          ),
+          item.role === "admin" ? h("div", { className: "dsh_qq_error", role: "alert" }, ADMIN_WARNING) : null
+        )),
+        h("div", { className: "dsh_qq_whitelist_item" },
+          h("form", { className: "dsh_qq_action_row", onSubmit: add },
+            role_select(role, "个人白名单角色", set_role),
+            h("input", {
+              ref: input_ref,
+              type: "text",
+              className: `dsh_qq_input dsh_qq_mono${error ? " dsh_qq_input_bad" : ""}`,
+              value: qq_text,
+              placeholder: "输入 QQ 号",
+              "aria-label": "个人白名单 QQ 号",
+              autoComplete: "off",
+              spellCheck: false,
+              onChange: (event) => set_qq_text(event.target.value),
+            }),
+            h("button", { type: "submit", className: "dsh_qq_btn", disabled: !can_add, "aria-label": "添加个人白名单" }, "添加")
+          ),
+          role === "admin" ? h("div", { className: "dsh_qq_error", role: "alert" }, ADMIN_WARNING) : null
+        ),
+        error ? h("div", { className: "dsh_qq_error", role: "alert" }, error) : null
       );
     }
 
@@ -438,9 +580,9 @@ window.__ModuleLoader__.load({
       }
 
       return h("div", { className: "dsh_qq_list" },
-        h("form", { className: `dsh_qq_field dsh_qq_list_form${error ? " dsh_qq_field_bad" : ""}`, onSubmit: add },
+        h("form", { className: "dsh_qq_action_row", onSubmit: add },
           h("select", {
-            className: "dsh_qq_input dsh_qq_input_bare dsh_qq_select",
+            className: `dsh_qq_input dsh_qq_select${error ? " dsh_qq_input_bad" : ""}`,
             value: selected,
             disabled: available.length === 0,
             "aria-label": `选择${ariaLabel}`,
@@ -449,7 +591,7 @@ window.__ModuleLoader__.load({
             ? h("option", { value: "" }, all.length === 0 ? "暂无可用事件" : "已全部添加")
             : available.map(option => h("option", { key: option.value, value: option.value }, option.label))
           ),
-          h("button", { type: "submit", className: "dsh_qq_field_btn", disabled: !selected, "aria-label": `添加${ariaLabel}` }, "添加")
+          h("button", { type: "submit", className: "dsh_qq_btn", disabled: !selected, "aria-label": `添加${ariaLabel}` }, "添加")
         ),
         error ? h("div", { className: "dsh_qq_error", role: "alert" }, error) : null,
         items.length > 0
@@ -483,6 +625,7 @@ window.__ModuleLoader__.load({
       const [error, set_error] = useState("");
       const [field_error, set_field_error] = useState("");
       const [notice, set_notice] = useState(null);
+      const notice_seq = useRef(0);
       const [confirm_groups, set_confirm_groups] = useState(null);
       const [advanced_open, set_advanced_open] = useState(false);
 
@@ -515,6 +658,11 @@ window.__ModuleLoader__.load({
         set_field_error("");
       }
 
+      function show_notice(kind, text) {
+        notice_seq.current += 1;
+        set_notice({ kind, text, seq: notice_seq.current });
+      }
+
       function patch(section, key, value) {
         clear_messages();
         set_draft(prev => ({ ...prev, [section]: { ...prev[section], [key]: value } }));
@@ -537,7 +685,7 @@ window.__ModuleLoader__.load({
         clear_messages();
         set_draft(prev => {
           const trimmed = value.trim();
-          const whitelist = (prev.access.whitelist || []).filter(item => item !== trimmed);
+          const whitelist = (prev.access.whitelist || []).filter(item => !item || item.qq !== trimmed);
           return { ...prev, access: { ...prev.access, master: value, whitelist } };
         });
       }
@@ -576,9 +724,10 @@ window.__ModuleLoader__.load({
       const bad = (name) => field_error === name;
       const field_hint = (name) => (bad(name) ? error : "");
       const owner_server_bad = bad("access.owners");
+      const guest_server_bad = bad("access.guests");
       const master_invalid = owner_server_bad && (!/^\d{5,12}$/.test(draft.access.master.trim()) || draft.access.master.trim() === "");
       const master_bad = bad("access.master") || master_invalid;
-      const whitelist_bad = bad("access.whitelist") || (owner_server_bad && !master_invalid);
+      const whitelist_bad = (owner_server_bad && !master_invalid) || guest_server_bad;
       const markdown_mode = draft.reply.plainMarkdown === false;
       const wait_checks_visible = Number(draft.reply.turnTimeoutMs) > 0 || draft.randomWake.enabled;
 
@@ -591,6 +740,7 @@ window.__ModuleLoader__.load({
             onebot: { ...draft.onebot },
             access: {
               owners: owners_payload(draft.access),
+              guests: guests_payload(draft.access),
               groups: [...draft.access.groups],
               triggerNames: [...draft.access.triggerNames],
             },
@@ -622,11 +772,11 @@ window.__ModuleLoader__.load({
           set_token("");
           set_clear_token(false);
           if (payload.changed && payload.changed.reload_required) {
-            set_notice({ kind: "warn", text: "已保存，重启 DSH 后生效" });
+            show_notice("warn", "已保存，重启 DSH 后生效");
           } else if (payload.changed && payload.changed.hot_changed) {
-            set_notice({ kind: "success", text: "已保存，约 5 秒内生效" });
+            show_notice("success", "已保存，约 5 秒内生效");
           } else {
-            set_notice({ kind: "info", text: "已保存" });
+            show_notice("info", "已保存");
           }
         } catch (cause) {
           set_error(`保存失败：${cause && cause.message ? cause.message : "网络错误"}`);
@@ -649,10 +799,30 @@ window.__ModuleLoader__.load({
           set_field_error("access.master");
           return;
         }
-        const bad_whitelist = whitelist.find(item => !/^\d{5,12}$/.test(item));
+        const bad_whitelist = whitelist.find(item => !item || !/^\d{5,12}$/.test(String(item.qq || "").trim()));
         if (bad_whitelist !== undefined) {
-          set_error(`个人白名单中的“${bad_whitelist}”不是有效的 QQ 号（5–12 位数字）`);
-          set_field_error("access.whitelist");
+          set_error(`个人白名单中的“${bad_whitelist ? bad_whitelist.qq : ""}”不是有效的 QQ 号（5–12 位数字）`);
+          set_field_error(bad_whitelist && bad_whitelist.role === "guest" ? "access.guests" : "access.owners");
+          return;
+        }
+        const seen_whitelist = new Set();
+        for (const item of whitelist) {
+          const qq = String(item.qq).trim();
+          if (qq === master) {
+            set_error(`QQ 号“${qq}”已经填写在主人 QQ 号中，不要重复添加`);
+            set_field_error(item.role === "guest" ? "access.guests" : "access.owners");
+            return;
+          }
+          if (seen_whitelist.has(qq)) {
+            set_error(`个人白名单中 QQ 号“${qq}”重复`);
+            set_field_error(item.role === "guest" ? "access.guests" : "access.owners");
+            return;
+          }
+          seen_whitelist.add(qq);
+        }
+        if (whitelist.filter(item => item.role === "guest").length > 500) {
+          set_error("访客白名单最多 500 个");
+          set_field_error("access.guests");
           return;
         }
         const before_groups = new Set(data.values.access.groups || []);
@@ -677,10 +847,13 @@ window.__ModuleLoader__.load({
         h(Hero, { plugin: data.plugin || {} }),
 
         error ? h("div", { className: "dsh_qq_banner dsh_qq_banner_error", role: "alert" }, error) : null,
-        notice ? h("div", {
-          className: `dsh_qq_banner ${notice.kind === "error" ? "dsh_qq_banner_error" : notice.kind === "success" ? "dsh_qq_banner_success" : notice.kind === "warn" ? "dsh_qq_banner_warn" : ""}`,
-          role: "status",
-        }, notice.text) : null,
+        notice ? h(Toast, {
+          key: `notice-${notice.seq}`,
+          text: notice.text,
+          tone: notice.kind === "warn" ? undefined : "success",
+          icon: notice.kind === "warn" ? h(IconWarningOutlineRegular, { size: 18 }) : undefined,
+          onDone: () => set_notice(null),
+        }) : null,
 
         h(Section, { title: "连接与访问" },
           h(Subsection, { title: "连接", meta: "需重启", lead: true },
@@ -691,19 +864,19 @@ window.__ModuleLoader__.load({
               h(Input, { value: draft.onebot.botUin, mono: true, placeholder: "5–12 位数字", bad: bad("onebot.botUin"), ariaLabel: "机器人 QQ 号", onChange: value => patch("onebot", "botUin", value) })
             ),
             h(Row, { label: "OneBot 令牌", error: field_hint("onebot.token") },
-              h("div", { className: `dsh_qq_field${bad("onebot.token") ? " dsh_qq_field_bad" : ""}` },
+              h("div", { className: "dsh_qq_action_row" },
                 h(Input, {
                   type: "password",
                   value: token,
                   disabled: clear_token,
-                  bare: true,
+                  bad: bad("onebot.token"),
                   placeholder: token_placeholder,
                   ariaLabel: "OneBot 令牌",
                   onChange: (value) => { clear_messages(); set_token(value); if (value !== "") set_clear_token(false); },
                 }),
                 data.meta.token_in_config ? h("button", {
                   type: "button",
-                  className: "dsh_qq_field_btn",
+                  className: "dsh_qq_btn",
                   "aria-label": clear_token ? "撤销清除令牌" : "清除已保存的令牌",
                   onClick: toggle_token_clear,
                 }, clear_token ? "撤销" : "清除") : null
@@ -715,13 +888,10 @@ window.__ModuleLoader__.load({
               h(Input, { value: draft.access.master, mono: true, placeholder: "5–12 位数字", bad: master_bad, ariaLabel: "主人 QQ 号", onChange: patch_master })
             ),
             h(Row, { label: "个人白名单", top: true },
-              h(ListField, {
+              h(WhitelistField, {
                 value: draft.access.whitelist,
                 onChange: value => patch("access", "whitelist", value),
-                placeholder: "输入 QQ 号",
-                ariaLabel: "个人白名单",
-                mono: true,
-                exclude: draft.access.master.trim() === "" ? [] : [draft.access.master.trim()],
+                master: draft.access.master,
                 error: whitelist_bad ? error : "",
               })
             ),
