@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { DEFAULT_RANDOM_WAKE, RandomWakeScheduler, buildRandomWakePrompt, isSilentReply, sampleWakeDelayMs } from '../lib/random-wake.mjs'
+import { DEFAULT_RANDOM_WAKE, RandomWakeScheduler, buildRandomWakePrompt, isSilentReply, sampleWakeDelayMs } from '../lib/wake/random-wake.mjs'
 
 function tempDir() { return fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-qq-random-wake-')) }
 function cleanup(dir) { try { fs.rmSync(dir, { recursive: true, force: true }) } catch { /* ignore */ } }

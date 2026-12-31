@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { ChatBridge } from '../lib/chat.mjs'
-import { WAKE_FILE, WakeScheduler, formatLocalTime, parseScheduleArgs, wakePrompt } from '../lib/schedule.mjs'
+import { ChatBridge } from '../lib/chat/chat.mjs'
+import { WAKE_FILE, WakeScheduler, formatLocalTime, parseScheduleArgs, wakePrompt } from '../lib/wake/schedule.mjs'
 
 const REF = { type: 'private', id: '10001', name: '测试' }
 

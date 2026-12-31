@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /**
- * 从 SnowLuma 的 fetch_sys_faces 返回值生成 lib/faces.mjs。
+ * 从 SnowLuma 的 fetch_sys_faces 返回值生成 lib/qq/faces.mjs。
  * 用法：node dsh-qq/scripts/build_faces.mjs <catalog.json>
  * catalog.json 至少要有 { data: { packs: [...] } } 或 { packs: [...] }。
  */

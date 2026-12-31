@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { MessageBuffer } from '../lib/buffer.mjs'
-import { Config_error, normalize_config, validate_values } from '../lib/config.mjs'
+import { MessageBuffer } from '../lib/chat/buffer.mjs'
+import { Config_error, normalize_config, validate_values } from '../lib/config/config.mjs'
 
 function fakeClock() {
     let t = 0

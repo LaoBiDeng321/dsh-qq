@@ -38,27 +38,12 @@ dsh-qq/
 ├─ README.md
 ├─ .gitignore
 ├─ lib/
-│  ├─ buffer.mjs            # 消息缓冲与合并
-│  ├─ caption.mjs           # 表情批量描述
-│  ├─ cards.mjs             # 卡片与富媒体解析
-│  ├─ chat.mjs              # 会话桥接、工具注册与能力装配
-│  ├─ config.mjs            # 配置读取、校验与保存
-│  ├─ embed.mjs             # 向量检索
-│  ├─ events.mjs            # QQ 事件分流
-│  ├─ faces.mjs             # QQ 原生表情映射
-│  ├─ inbox.mjs             # 入站文件识别与保存
-│  ├─ knobs.mjs             # 配置默认值与热重载
-│  ├─ log.mjs               # 日志
-│  ├─ onebot.mjs            # OneBot v11 连接
-│  ├─ persona.mjs           # 人设与提示词
-│  ├─ plain.mjs             # 回复文本清洗
-│  ├─ random-wake.mjs       # 随机静默唤醒
-│  ├─ render.mjs            # Markdown 长回复渲染成图片
-│  ├─ schedule.mjs          # 定时唤醒
-│  ├─ settings-api.mjs      # 配置页同源接口
-│  ├─ skills.mjs            # 工作区技能加载
-│  ├─ sleep-wake.mjs        # 睡前与醒后唤醒
-│  └─ stickers.mjs          # 收藏表情库
+│  ├─ log.mjs               # 公共日志
+│  ├─ config/               # 配置读取、热重载与配置页同源接口
+│  ├─ chat/                 # 会话桥接、消息规则、缓冲、出站与人设
+│  ├─ qq/                   # OneBot 连接、入站文件、卡片、表情与媒体
+│  ├─ render/               # Markdown 渲染、分页、主题与浏览器 CDP
+│  └─ wake/                 # 事件分流、定时/随机/睡前唤醒
 ├─ scripts/
 │  └─ build_faces.mjs       # 生成 QQ 表情目录（维护用）
 └─ test/
@@ -167,7 +152,7 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
     "sleep": { "enabled": true, "bedBeforeMinutes": 5, "wakeAfterMinutes": 1 }
   },
   "reply": { "chunkChars": 1200, "maxBubbles": 5, "plainMarkdown": true, "turnTimeoutMs": 0 },
-  "render": { "theme": "light", "width": 820, "maxPageHeight": 1100, "fontSize": 24, "paginate": true },
+  "render": { "theme": "light", "width": 820, "maxPageHeight": 1100, "fontSize": 24, "paginate": true, "paginateMode": "strict" },
   "randomWake": {
     "enabled": true,
     "private": true,
@@ -189,7 +174,7 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入 `github:LaoBiDen
 - `wake.sleep`：`enabled` 总开关；`bedBeforeMinutes` 在睡眠开始前多少分钟道晚安，`wakeAfterMinutes` 在醒后多少分钟问早，范围均为 `0`–`240`。两个开口发给所有主人私聊和白名单群；随机唤醒从睡前开口起到醒后开口止不会触发。状态保存在 `stateDir/sleep-wakes.json`，每次开口只发一次，OneBot 重连后只补发 10 分钟内刚过点的开口。
 - `wake.privateGapMs` / `wake.inputStatusTtlMs`：私聊消息积攒时间，默认 `15000` 毫秒。SnowLuma 推送“对方正在输入/讲话”（`notify/input_status`）时，积攒计时会往后推：每次输入状态把忙碌期续到 `inputStatusTtlMs`（默认 `10000` 毫秒），这段时间内没有新状态就当作对方停手，再重新计满 `privateGapMs` 才把这批消息发给模型；对方发来新消息时旧的输入状态立刻作废，从新消息起重新计时。只对 `access.owners` 里的私聊生效，群聊不受影响。
 - `reply`：单条消息长度、最大气泡数、是否把 Markdown 回复转换成适合 QQ 的纯文本。原始文本按行分块后超过 `maxBubbles` 条时，按「长回复渲染图片」处理；若渲染不可用或失败，则把全部内容合并成文字发送（合并后过长再按安全长度切分），不再截断丢弃。`turnTimeoutMs` 是单轮收尾超时（毫秒），默认 `0` 表示关闭，设置正数后才在超过该时间未收到 `turn/end` 时中止等待。
-- `render`：长回复渲染图片的主题与排版。`theme` 是配色预设，`light`（浅色白底）或 `dark`（深色黑底）；`width` 是图片宽度像素（`480`–`2400`）；`maxPageHeight` 是每张图最大高度像素（`400`–`3000`）；`fontSize` 是正文字号像素（`16`–`40`）。`paginate` 是分页开关，默认 `true`：开启时按标题整节分页（每张不超过 `maxPageHeight`），关闭时整篇渲染成一张长图；同样可写进工作区 `dsh-qq.json` 只让某个聊天不分页。也出现在 DSH 插件设置面板的「长回复图片」区，保存后热加载生效。
+- `render`：长回复渲染图片的主题与排版。`theme` 是配色预设，`light`（浅色白底）或 `dark`（深色黑底）；`width` 是图片宽度像素（`480`–`2400`）；`maxPageHeight` 是每张图最大高度像素（`400`–`3000`），已包含每张成品图四周的主题色留白（每边 `32px`）；`fontSize` 是正文字号像素（`16`–`40`）。`paginate` 是分页开关，默认 `true`；`paginateMode` 是分页方式，默认 `strict`（严格原子，完整子树独占页面），`pack_siblings`（紧凑拼页）允许把同一父节点下完整的兄弟子树和尾页按顺序装箱，减少空白和图片数量。关闭 `paginate` 时整篇渲染成一张长图；这些字段同样可写进工作区 `dsh-qq.json` 只让某个聊天覆盖。也出现在 DSH 插件设置面板的「长回复图片」区，保存后热加载生效。
 - `randomWake`：随机静默唤醒参数，详见下文。
 - `persona`、`workspaceRoot`、`personasRoot`、`stickers.dir`：按需覆盖默认的人设、工作区和表情目录。
 - `stickerEmbed`：配置 `node` 与 `script` 后启用表情向量检索；使用默认配置时采用关键词检索。
@@ -223,7 +208,7 @@ QQ 普通气泡不渲染 Markdown，而把一大段 `#`、表格、代码块原�
 渲染细节：
 
 - 默认浅色主题、页面宽 `820px`、正文 `24px`、行高 `1.66`；可切换深色主题并调整宽度、每张最大高度与字号。中文笔画在小图上容易糊，所以字大、单图矮。
-- 开启分页时每张图高度默认封顶约 `1100px`，按标题分节整节打包：同一节的标题和正文留在同一张图里，整节放不下才换页；某一节本身超过页高时才退回按块拆，单个超长元素（超长代码块、大表格）按页高切片。关闭分页（`render.paginate: false`）则整篇渲染成一张长图。
+- 开启分页时每张图高度默认封顶约 `1100px`，按标题树递归分页：超高一节先试整节成页，放不下就让孩子节点各自分页，并把父标题作为上下文重复到续页顶部；节前导语并入第一张，放不下则单独成页。叶子按原子块装箱，超高原子块再拆：代码块、表格、列表、段落尽量按行/行项/列表项分页，并在续页顶部补上代码语言、表头、列表续标或父标题；图片等比缩放后独占一页。`strict` 模式下每个完整原子/子树独占页面，`pack_siblings` 模式下同一父节点下完整的兄弟子树和尾页会贪心拼页。关闭分页（`render.paginate: false`）则整篇渲染成一张长图。
 - 浏览器查找顺序：环境变量 `DSH_QQ_BROWSER` → Windows 的 Chrome → Edge（也会在 `PATH` 找 `chrome.exe`/`msedge.exe`）；macOS / Linux 同理。
 - 找不到浏览器、渲染超时或一张都没发出去时，自动回退到合并文字发送；渲染出的 PNG 保存在系统临时目录 `dsh-qq-rendered/`，3 天后清理。
 - 触发判断用原始文本的分块数，不是清洗后的文本长度；`maxBubbles` 设为 `0` 可关闭图片渲染；`reply.plainMarkdown` 开启时图片渲染也不生效。

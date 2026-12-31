@@ -1,24 +1,23 @@
 import path from 'node:path'
 import os from 'node:os'
-import { pathToFileURL } from 'node:url'
-import { ChatBridge } from './lib/chat.mjs'
-import { MessageBuffer, formatLine } from './lib/buffer.mjs'
-import { Captioner } from './lib/caption.mjs'
-import { loadKnobs, loadWorkspaceKnobs, watchKnobs } from './lib/knobs.mjs'
+import { ChatBridge, OUTBOUND_KEY } from './lib/chat/chat.mjs'
+import { MessageBuffer, formatLine } from './lib/chat/buffer.mjs'
+import { Captioner } from './lib/qq/caption.mjs'
+import { loadKnobs, loadWorkspaceKnobs, watchKnobs } from './lib/config/knobs.mjs'
 import { describe, log, setLogDir } from './lib/log.mjs'
-import { OneBot } from './lib/onebot.mjs'
-import { Stickers, toBase64File } from './lib/stickers.mjs'
-import { makeEmbedder } from './lib/embed.mjs'
-import { toPlainText } from './lib/plain.mjs'
-import { renderMarkdownImages } from './lib/render.mjs'
-import { downloadInboundFile, detectInboundFileKind } from './lib/inbox.mjs'
-import { renderCardSegment } from './lib/cards.mjs'
-import { faceSafeCut, faceText } from './lib/faces.mjs'
-import { PendingEvents, decideEvent, describeEvent, eventKey, eventRoom, eventRoomKey, eventsWanted, isSelfPoke } from './lib/events.mjs'
-import { WakeScheduler } from './lib/schedule.mjs'
-import { RandomWakeScheduler, isSilentReply } from './lib/random-wake.mjs'
-import { SleepWakeScheduler } from './lib/sleep-wake.mjs'
-import { register_settings_api } from './lib/settings-api.mjs'
+import { OneBot } from './lib/qq/onebot.mjs'
+import { Stickers } from './lib/qq/stickers.mjs'
+import { makeEmbedder } from './lib/qq/embed.mjs'
+import { downloadInboundFile, detectInboundFileKind } from './lib/qq/inbox.mjs'
+import { PendingEvents, decideEvent, describeEvent, eventKey, eventRoom, eventRoomKey, eventsWanted, isSelfPoke } from './lib/wake/events.mjs'
+import { WakeScheduler } from './lib/wake/schedule.mjs'
+import { RandomWakeScheduler, isSilentReply } from './lib/wake/random-wake.mjs'
+import { SleepWakeScheduler } from './lib/wake/sleep-wake.mjs'
+import { register_settings_api } from './lib/config/settings-api.mjs'
+import { segmentText, renderMessage, inQuietHours, matchedTrigger, groupWakeDecision, splitLines, chunksOf } from './lib/chat/message_rules.mjs'
+import { createOutbound } from './lib/chat/outbound.mjs'
+
+export { segmentText, renderMessage, matchedTrigger, groupWakeDecision, splitLines, chunksOf }
 
 const DSH_HOME = process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
 const DEFAULT_STATE_DIR = process.env.DSH_QQ_STATE_DIR || path.join(DSH_HOME, 'dsh-qq')
@@ -36,193 +35,6 @@ export const inject = [
     'attachments',
     'llm',
 ]
-
-export function segmentText(segment, selfUin, replyQuotes = null, atNames = null, filePaths = null) {
-    if (segment === null || typeof segment !== 'object') return ''
-    switch (segment.type) {
-        case 'text': return String(segment.data?.text ?? '')
-        case 'at': {
-            const id = String(segment.data?.qq ?? '')
-            if (id === 'all') return '@全体成员'
-            const given = String(segment.data?.name ?? '').trim()
-            const named = String(atNames?.get(id) ?? given).trim()
-            if (id === String(selfUin)) return `@${named === '' ? '你' : named}`
-            return `@${named === '' ? id : named}`
-        }
-        case 'face': return faceText(segment.data?.id)
-        case 'mface': {
-            // QQ 商城表情自带可读文案（如「[狗头]」），有就直接用，不再只有一个 [表情包]。
-            const text = String(segment.data?.text ?? '').trim()
-            return text === '' ? '[表情]' : `[${text}]`
-        }
-        case 'image': return '[图片]'
-        case 'record': return '[语音]'
-        case 'video': return '[视频]'
-        case 'file': {
-            // 统一结构：[文件，文件头解析出的类型，带后缀文件名，本地路径]。
-            // 类型以文件头为准（比如后缀 PNG 实际是 ZIP，就报 ZIP 压缩包），不靠扩展名猜内容。
-            const original = String(segment.data?.name ?? segment.data?.file ?? '').trim()
-            const info = filePaths?.get?.(segment)
-            const local = String((typeof info === 'string' ? info : info?.path) ?? '').trim()
-            const kind = typeof info === 'object' && info !== null ? String(info.type ?? '').trim() : ''
-            const savedName = typeof info === 'object' && info !== null ? String(info.name ?? '').trim() : ''
-            const name = savedName || original || (local === '' ? '' : path.basename(local))
-            if (local === '') return name === '' ? '[文件]' : `[文件，${kind || '类型未知'}，${name}]`
-            return `[文件，${kind || '类型未知'}，${name || path.basename(local)}，${local}]`
-        }
-        case 'reply': {
-            // replyQuotes: 由调用方用 get_msg 查好的「被回复的那条」的可读文本。
-            const quote = replyQuotes?.get(String(segment.data?.id ?? ''))
-            if (typeof quote === 'string' && quote !== '') return quote
-            const summary = String(segment.data?.summary ?? '').trim()
-            return summary === '' ? '[回复]' : `[回复 ${summary}]`
-        }
-        case 'forward': return '[合并转发]'
-        case 'poke': return '[窗口抖动]'
-        case 'inline_keyboard': return '[交互按钮]'
-        case 'json':
-        case 'xml':
-        case 'ark':
-        case 'markdown':
-        case 'flash_file': {
-            const card = renderCardSegment(segment)
-            return card === null ? `[${segment.type}]` : `\n${card}\n`
-        }
-        default: {
-            // 认不出的段：SnowLuma 会给 [type]；我们额外把自带的 text/summary 也带上。
-            const text = String(segment.data?.text ?? segment.data?.summary ?? '').trim()
-            return text === '' ? `[${segment.type}]` : `[${segment.type}] ${text}`
-        }
-    }
-}
-
-export function renderMessage(message, selfUin, imageIds = [], replyQuotes = null, atNames = null, filePaths = null) {
-    const segments = Array.isArray(message) ? message : []
-    const pending = [...imageIds]
-    const parts = segments.map((segment) => {
-        if (segment?.type === 'image') {
-            const id = pending.shift()
-            return id === undefined ? '[图片]' : `[图片 ${id}]`
-        }
-        return segmentText(segment, selfUin, replyQuotes, atNames, filePaths)
-    })
-    return parts.join('').trim()
-}
-
-function inQuietHours(knobs, now = new Date()) {
-    if (knobs.quietHours?.enabled !== true) return false
-    const parse = value => {
-        const match = /^(\d{1,2}):(\d{2})$/.exec(String(value ?? ''))
-        return match === null ? null : Number(match[1]) * 60 + Number(match[2])
-    }
-    const start = parse(knobs.quietHours.start)
-    const end = parse(knobs.quietHours.end)
-    if (start === null || end === null || start === end) return false
-    const cur = now.getHours() * 60 + now.getMinutes()
-    return start < end ? (cur >= start && cur < end) : (cur >= start || cur < end)
-}
-
-function escapeRegExp(text) {
-    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-/**
- * 群聊触发词命中：只判断有没有命中，绝不动原句。
- * 中文词按子串匹配；ASCII 词（deepseek/ds）按词边界、忽略大小写，避免 words/kids 误唤醒；
- * 多个命中取最长（长触发词优先于短触发词）。
- */
-export function matchedTrigger(knobs, text) {
-    const hay = String(text ?? '')
-    let best = ''
-    for (const raw of knobs.access?.triggerNames ?? []) {
-        const name = String(raw ?? '')
-        if (name === '') continue
-        let hit = false
-        if (/^[\x20-\x7e]+$/.test(name)) {
-            const pattern = new RegExp(`(?<![A-Za-z0-9_])${escapeRegExp(name)}(?![A-Za-z0-9_])`, 'i')
-            hit = pattern.test(hay)
-        }
-        else hit = hay.includes(name)
-        if (hit && name.length > best.length) best = name
-    }
-    return best
-}
-
-function mentionsMe(post, selfUin) {
-    const segments = Array.isArray(post.message) ? post.message : []
-    return segments.some(segment => segment?.type === 'at' && String(segment?.data?.qq ?? '') === String(selfUin))
-}
-
-function mentionsOther(post, selfUin) {
-    const segments = Array.isArray(post.message) ? post.message : []
-    return segments.some(segment => {
-        if (segment?.type !== 'at') return false
-        const qq = String(segment?.data?.qq ?? '')
-        return qq !== 'all' && qq !== String(selfUin)
-    })
-}
-
-/**
- * 群聊唤醒判定：被 @ 才唤醒；触发词只在消息没有 @ 别人时生效——
- * 「@某人 大肥鱼怎么了」是说给别人听的，可以进上下文，但不能唤醒机器人。
- */
-export function groupWakeDecision(post, selfUin, trigger) {
-    if (mentionsMe(post, selfUin)) return true
-    if (mentionsOther(post, selfUin)) return false
-    return trigger !== ''
-}
-
-const MERGED_BUBBLE_CHARS = 3500
-
-/** 按行切成气泡（「一句一条」），单行超长再按字数切；不做合并。 */
-export function splitLines(text, size) {
-    const clean = String(text ?? '').trim()
-    if (clean === '') return []
-    const width = Math.max(1, Number(size) || 0)
-    const parts = []
-    for (const line of clean.split(/\r?\n/).map(part => part.trim()).filter(part => part !== '')) {
-        if (line.length <= width) { parts.push(line); continue }
-        let rest = line
-        while (rest !== '') {
-            // 长行里也不能把 [捂脸] 这种会被还原成 QQ 表情的标记拆成两半。
-            const cut = faceSafeCut(rest, width)
-            parts.push(rest.slice(0, cut))
-            rest = rest.slice(cut)
-        }
-    }
-    return parts
-}
-
-export function chunksOf(text, size, max) {
-    const clean = String(text ?? '').trim()
-    if (clean === '') return []
-    const width = Math.max(1, Number(size) || 0)
-    const limit = Math.max(1, Number(max) || 0)
-    // 先按行分条（「一句一条」），单行超长再按字数切。
-    const parts = splitLines(clean, width)
-    if (parts.length <= limit) return parts
-    // 超过气泡上限时全部合并发送，不再静默截断；合并后过长再按安全长度切。
-    const packed = []
-    let current = ''
-    for (const line of parts) {
-        if (line.length > MERGED_BUBBLE_CHARS) {
-            if (current !== '') { packed.push(current); current = '' }
-            let rest = line
-            while (rest !== '') {
-                const cut = faceSafeCut(rest, MERGED_BUBBLE_CHARS)
-                packed.push(rest.slice(0, cut))
-                rest = rest.slice(cut)
-            }
-            continue
-        }
-        if (current === '') { current = line; continue }
-        if (current.length + 1 + line.length <= MERGED_BUBBLE_CHARS) { current += `\n${line}`; continue }
-        packed.push(current)
-        current = line
-    }
-    if (current !== '') packed.push(current)
-    return packed
-}
 
 export function apply(ctx, config = {}) {
     const stateDir = String(config.stateDir ?? DEFAULT_STATE_DIR).replace(/\\/g, '/')
@@ -252,60 +64,6 @@ export function apply(ctx, config = {}) {
     }
     catch (error) { log('stickers: 库不可用（收发图会退化成纯文字）', describe(error)) }
 
-    /** 发一张本地图片；有配文就先发字再发图。 */
-    const sendImage = async (ref, file, text = '') => {
-        try {
-            const localKnobs = knobsFor(ref)
-            if (String(text) !== '') await bot.send(ref, localKnobs.reply?.plainMarkdown === false ? String(text) : toPlainText(text))
-            // SnowLuma 的 OneBot 层走 segment.data 取字段（segmentPayload 会把 data 摊平），
-            // 原来把 base64 字符串直接塞进 data，摊平后 image 段一个字段都没有，就报
-            // 1400「requires a file/url source or a complete fast-upload fingerprint」。
-            const isRemote = /^https?:\/\//i.test(String(file))
-            const segment = { type: 'image', data: { file: isRemote ? String(file) : toBase64File(file) } }
-            const action = ref.type === 'group' ? 'send_group_msg' : 'send_private_msg'
-            const params = ref.type === 'group'
-                ? { group_id: Number(ref.id), message: [segment] }
-                : { user_id: Number(ref.id), message: [segment] }
-            const result = await bot.call(action, params, 60000)
-            const messageId = Number(result?.message_id ?? 0) || 0
-            log('out: 图片', ref.type, ref.id, isRemote ? String(file) : path.basename(file), `message_id=${messageId}`)
-            return messageId
-        }
-        catch (error) {
-            log('out: 图片发送失败', describe(error))
-            return 0
-        }
-    }
-
-    /** 撤回本机器人刚发的一条消息（OneBot delete_msg）。 */
-    const recall = async (ref, messageId) => {
-        await bot.call('delete_msg', { message_id: Number(messageId) }, 15000)
-        log('out: 撤回', ref.type, ref.id, messageId)
-        return true
-    }
-
-    /** 戳一戳（OneBot send_poke 自动路由：群聊戳成员，私聊戳对方）。 */
-    const poke = async (ref, userId) => {
-        const params = ref.type === 'group'
-            ? { group_id: Number(ref.id), user_id: Number(userId) }
-            : { user_id: Number(userId ?? ref.id) }
-        await bot.call('send_poke', params, 15000)
-        log('out: 戳一戳', ref.type, ref.id, params.user_id)
-        return true
-    }
-
-    /** 发一个本地文件（走上传接口，不是消息段）。 */
-    const sendFile = async (ref, file, name) => {
-        try {
-            await bot.sendFile(ref, file, name)
-            log('out: 文件', ref.type, ref.id, name ?? path.basename(file))
-            return true
-        }
-        catch (error) {
-            log('out: 文件发送失败', describe(error))
-            return false
-        }
-    }
 
     const embedConfig = { ...(knobs.stickerEmbed ?? {}), ...(config.stickerEmbed ?? {}) }
     const embed = embedConfig.script
@@ -327,68 +85,8 @@ export function apply(ctx, config = {}) {
 
     let selfUin = Number(knobs.onebot.botUin ?? 0)
 
-    const sendTextParts = async (ref, parts) => {
-        for (const part of parts) {
-            try {
-                await bot.send(ref, part)
-                log('out:', ref.type, ref.id, part.slice(0, 40).replace(/\n/g, ' '))
-            }
-            catch (error) { log('out: 发送失败', describe(error)) }
-        }
-    }
+    const { sendImage, recall, poke, sendFile, deliver } = createOutbound({ bot, stateDir, knobsFor })
 
-    /**
-     * 工作型长回复（原始分行分块数超过 maxBubbles）不走气泡：用 markdown-it + 本机 Chrome/Edge 无头模式
-     * 渲染成每张不超过约 1100px 高的 PNG 直接发图，避免 QQ 因字太小/图太长看不清。
-     * 渲染失败或一张都没发出去时返回 false，交给文字路径兜底。
-     */
-    const deliverMarkdownImage = async (ref, markdown, localKnobs) => {
-        let files = []
-        const render = localKnobs?.render ?? {}
-        try {
-            files = await renderMarkdownImages(markdown, {
-                outputDir: path.join(os.tmpdir(), 'dsh-qq-rendered'),
-                baseHref: `${pathToFileURL(stateDir).href}/`,
-                theme: render.theme,
-                width: render.width,
-                maxPageHeight: render.maxPageHeight,
-                fontSize: render.fontSize,
-                paginate: render.paginate,
-            })
-        } catch (error) {
-            log('out: Markdown 渲染成图片失败，回退文字', describe(error))
-            return false
-        }
-        let sent = 0
-        for (const file of files) {
-            const messageId = await sendImage(ref, file)
-            if (messageId === 0) break
-            sent += 1
-        }
-        if (sent === 0) {
-            log('out: Markdown 图片一张都没发出去，回退文字', `${files.length} 张`)
-            return false
-        }
-        if (sent < files.length) log('out: Markdown 图片发送不完整', `${sent}/${files.length}`)
-        log('out: 长回复已渲染为图片', ref.type, ref.id, `${sent} 张`)
-        return true
-    }
-
-    const deliver = async (ref, text) => {
-        const localKnobs = knobsFor(ref)
-        const raw = String(text ?? '').trim()
-        if (raw === '') return
-        const chunkChars = Number(localKnobs.reply?.chunkChars ?? 1200)
-        const maxBubbles = Number(localKnobs.reply?.maxBubbles ?? 5)
-        // QQ 气泡不认 Markdown：文字路径发出去之前按开关洗成纯文本（DSH 界面那边是另一条通道，不受影响）。
-        const plainMarkdown = localKnobs.reply?.plainMarkdown !== false
-        const plain = plainMarkdown ? toPlainText(raw) : raw
-        // 长回复图片只在「Markdown 转纯文本」关闭时起效：原始分行分块数超过气泡上限 → 工作型内容，按原始 Markdown 渲染成图片发。
-        if (!plainMarkdown && maxBubbles > 0 && splitLines(raw, chunkChars).length > maxBubbles) {
-            if (await deliverMarkdownImage(ref, raw, localKnobs)) return
-        }
-        await sendTextParts(ref, chunksOf(plain, chunkChars, maxBubbles))
-    }
 
     const scheduler = new WakeScheduler({
         stateDir,
@@ -397,6 +95,17 @@ export function apply(ctx, config = {}) {
             if (reply !== '') await deliver(ref, reply)
         },
     })
+    // 本茬实例的出站函数发布到进程级盒子：插件热重载后宿主会话里残留的旧工具闭包
+    // 通过 ChatBridge.outbound() 现取这里，打到新 bot 上，而不是已经 stop 的旧 bot。
+    globalThis[OUTBOUND_KEY] = {
+        bot,
+        sendImage,
+        sendFile,
+        recall,
+        poke,
+        lastSender: (refId) => recentSender.get(String(refId)) ?? '',
+        scheduler,
+    }
     const bridge = new ChatBridge(ctx, (ref) => knobsFor(ref), {
         stickers, sendImage, sendFile, recall, poke, embed, scheduler,
         lastSender: (refId) => recentSender.get(String(refId)) ?? '',
@@ -817,6 +526,7 @@ export function apply(ctx, config = {}) {
         messageBuffer.disposeAll()
         bridge.disposeAll()
         if (globalThis[SHARED] === bot) delete globalThis[SHARED]
+        if (globalThis[OUTBOUND_KEY]?.bot === bot) delete globalThis[OUTBOUND_KEY]
     })
 }
 

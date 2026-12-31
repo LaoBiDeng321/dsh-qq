@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ChatBridge } from '../lib/chat.mjs'
+import { ChatBridge } from '../lib/chat/chat.mjs'
 
 const REF_GROUP = { type: 'group', id: '20001', name: '测试群' }
 const REF_PRIVATE = { type: 'private', id: '10001', name: '主人' }

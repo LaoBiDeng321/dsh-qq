@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
-import { describeInboundFile, detectInboundFileKind, downloadInboundFile, inboxDir, safeFileName } from '../lib/inbox.mjs'
+import { describeInboundFile, detectInboundFileKind, downloadInboundFile, inboxDir, safeFileName } from '../lib/qq/inbox.mjs'
 import { renderMessage, segmentText } from '../index.js'
 
 test('收到文件：[文件，类型，带后缀文件名，路径]', () => {

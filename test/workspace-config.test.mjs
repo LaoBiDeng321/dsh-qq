@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { WORKSPACE_CONFIG_FILE, applyWorkspaceOverrides, loadWorkspaceKnobs } from '../lib/knobs.mjs'
+import { WORKSPACE_CONFIG_FILE, applyWorkspaceOverrides, loadWorkspaceKnobs } from '../lib/config/knobs.mjs'
 
 function tempDir() { return fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-qq-workspace-config-')) }
 function cleanup(dir) { try { fs.rmSync(dir, { recursive: true, force: true }) } catch { /* ignore */ } }

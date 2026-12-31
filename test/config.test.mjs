@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { Config_error, read_config, read_raw, save_config, INACTIVE_PATHS } from '../lib/config.mjs'
+import { Config_error, read_config, read_raw, save_config, INACTIVE_PATHS } from '../lib/config/config.mjs'
 
 function workspace(raw) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-qq-config-test-'))
@@ -142,13 +142,16 @@ test('defaults work without config and caption.cwd empty clears raw field', () =
 test('render settings have defaults, save partially and reject out-of-range values', () => {
   const dir = workspace({ onebot: { url: 'ws://127.0.0.1:3001/', botUin: '10001' } })
   const defaults = read_config(dir, {})
-  assert.deepEqual(defaults.values.render, { theme: 'light', width: 820, maxPageHeight: 1100, fontSize: 24, paginate: true })
+  assert.deepEqual(defaults.values.render, { theme: 'light', width: 820, maxPageHeight: 1100, fontSize: 24, paginate: true, paginateMode: 'strict' })
   const saved = save_config(dir, { render: { theme: 'dark', fontSize: 30 } }, {})
-  assert.deepEqual(saved.values.render, { theme: 'dark', width: 820, maxPageHeight: 1100, fontSize: 30, paginate: true })
+  assert.deepEqual(saved.values.render, { theme: 'dark', width: 820, maxPageHeight: 1100, fontSize: 30, paginate: true, paginateMode: 'strict' })
   const nopage = save_config(dir, { render: { paginate: false } }, {})
   assert.equal(nopage.values.render.paginate, false)
   assert.equal(nopage.values.render.theme, 'dark')
   assert.throws(() => save_config(dir, { render: { paginate: 'yes' } }, {}), Config_error)
+  const packed = save_config(dir, { render: { paginateMode: 'pack_siblings' } }, {})
+  assert.equal(packed.values.render.paginateMode, 'pack_siblings')
+  assert.throws(() => save_config(dir, { render: { paginateMode: 'bogus' } }, {}), Config_error)
   // 再存一次别的字段，render 已保存的值不能被冲回默认
   const again = save_config(dir, { reply: { chunkChars: 900 } }, {})
   assert.equal(again.values.render.theme, 'dark')
@@ -158,6 +161,9 @@ test('render settings have defaults, save partially and reject out-of-range valu
   const fallback = read_config(bad_dir, {})
   assert.equal(fallback.values.render.theme, 'light')
   assert.equal(fallback.values.render.width, 820)
+  assert.equal(fallback.values.render.paginateMode, 'strict')
+  const bad_mode_dir = workspace({ render: { paginateMode: 'bogus' } })
+  assert.equal(read_config(bad_mode_dir, {}).values.render.paginateMode, 'strict')
   assert.throws(() => save_config(dir, { render: { theme: 'neon' } }, {}), Config_error)
   assert.throws(() => save_config(dir, { render: { width: 100 } }, {}), Config_error)
   assert.throws(() => save_config(dir, { render: { maxPageHeight: 9000 } }, {}), Config_error)

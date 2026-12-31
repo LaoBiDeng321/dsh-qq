@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { loadKnobs } from '../lib/knobs.mjs'
+import { loadKnobs } from '../lib/config/knobs.mjs'
 import {
     SleepWakeScheduler,
     build_sleep_wake_prompt,
@@ -11,7 +11,7 @@ import {
     sleep_wake_config,
     sleep_wake_due,
     sleep_wake_window,
-} from '../lib/sleep-wake.mjs'
+} from '../lib/wake/sleep-wake.mjs'
 
 function local_ms(year, month, day, hour, minute, second = 0) {
     return new Date(year, month - 1, day, hour, minute, second, 0).getTime()

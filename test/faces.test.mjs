@@ -10,9 +10,9 @@ import {
     faceText,
     splitFaceTokens,
     toOneBotMessage,
-} from '../lib/faces.mjs'
-import { OneBot } from '../lib/onebot.mjs'
-import { toPlainText } from '../lib/plain.mjs'
+} from '../lib/qq/faces.mjs'
+import { OneBot } from '../lib/qq/onebot.mjs'
+import { toPlainText } from '../lib/qq/plain.mjs'
 import { renderMessage, segmentText } from '../index.js'
 
 function chunkFaceSafe(line, size) {

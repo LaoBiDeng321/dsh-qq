@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
-import { MessageBuffer } from '../lib/buffer.mjs'
+import { MessageBuffer } from '../lib/chat/buffer.mjs'
 import {
     PendingEvents,
     decideEvent,
@@ -13,8 +13,8 @@ import {
     eventRoom,
     eventsWanted,
     isSelfPoke,
-} from '../lib/events.mjs'
-import { renderCardSegment, renderJsonCard, renderXmlCard } from '../lib/cards.mjs'
+} from '../lib/wake/events.mjs'
+import { renderCardSegment, renderJsonCard, renderXmlCard } from '../lib/qq/cards.mjs'
 import { groupWakeDecision, matchedTrigger, renderMessage, segmentText } from '../index.js'
 
 const knobs = {

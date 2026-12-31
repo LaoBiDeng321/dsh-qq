@@ -3,54 +3,74 @@ window.__ModuleLoader__.load({
   factory: (require) => {
     const React = require("react");
     const h = React.createElement;
-    const { useState, useEffect } = React;
+    const { useState, useEffect, useRef, Fragment } = React;
     const API = "/dsh-qq/api/config";
 
     const CSS = `
-.dsh_qq_root{box-sizing:border-box;width:100%;max-width:820px;margin:0 auto;padding:8px 0 32px;color:var(--dsw-alias-label-primary);font-size:var(--dsw-font-s-14,14px);line-height:1.5}
+.dsh_qq_root{box-sizing:border-box;width:100%;max-width:820px;margin:0 auto;padding:8px 0 32px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5}
 .dsh_qq_root *{box-sizing:border-box}
-.dsh_qq_intro{font-size:var(--dsw-font-xs-13,13px);color:var(--dsw-alias-label-secondary);margin:0 0 16px;line-height:1.6}
 .dsh_qq_section{padding:24px 0;border-top:1px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;gap:16px}
-.dsh_qq_section:first-of-type{border-top:0;padding-top:8px}
-.dsh_qq_section_head{display:flex;flex-direction:column;gap:8px}
-.dsh_qq_section_title{margin:0;font-size:var(--dsw-font-s-strong-14,14px);font-weight:600;color:var(--dsw-alias-label-primary)}
-.dsh_qq_section_desc{margin:0;font-size:var(--dsw-font-xxs-12,12px);color:var(--dsw-alias-label-secondary);line-height:1.6}
-.dsh_qq_row{display:grid;grid-template-columns:minmax(160px,248px) minmax(0,1fr);gap:24px;align-items:center}
+.dsh_qq_section:first-of-type{border-top:0;padding-top:0}
+.dsh_qq_section_head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+.dsh_qq_section_title{margin:0;font-size:14px;font-weight:600;line-height:1.5;color:var(--dsw-alias-label-primary)}
+.dsh_qq_section_meta{font-size:12px;color:var(--dsw-alias-label-secondary);line-height:1.5;text-align:right}
+.dsh_qq_row{display:grid;grid-template-columns:minmax(128px,200px) minmax(0,1fr);gap:24px;align-items:center}
 .dsh_qq_row_top{align-items:start}
-.dsh_qq_row_label{display:flex;flex-direction:column;gap:8px;min-width:0}
-.dsh_qq_label{font-size:var(--dsw-font-xs-13,13px);color:var(--dsw-alias-label-primary)}
-.dsh_qq_hint{font-size:var(--dsw-font-xxs-12,12px);color:var(--dsw-alias-label-secondary);line-height:1.5}
-.dsh_qq_input,.dsh_qq_textarea{width:100%;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:var(--dsw-font-xs-13,13px);outline:none;padding:0 8px;transition:border-color .12s}
-.dsh_qq_input{height:32px}
-.dsh_qq_textarea{min-height:64px;padding:8px;resize:vertical;line-height:1.5;display:block}
-.dsh_qq_input:focus,.dsh_qq_textarea:focus{border-color:var(--dsw-alias-brand-primary)}
-.dsh_qq_input:disabled,.dsh_qq_textarea:disabled{opacity:.55;cursor:not-allowed}
+.dsh_qq_row_label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;min-height:32px}
+.dsh_qq_label{font-size:13px;color:var(--dsw-alias-label-primary)}
+.dsh_qq_tag{font-size:12px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
+.dsh_qq_control{min-width:0;display:flex;flex-direction:column;gap:8px}
+.dsh_qq_control_end{align-items:flex-end}
+.dsh_qq_control_end .dsh_qq_error{text-align:right}
+.dsh_qq_input{width:100%;height:32px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:1.5;outline:none;padding:0 8px;transition:border-color .12s}
+.dsh_qq_input::placeholder{color:var(--dsw-alias-label-secondary);opacity:.7}
+.dsh_qq_input:focus{border-color:var(--dsw-alias-brand-primary)}
+.dsh_qq_input:disabled{opacity:.55;cursor:not-allowed}
 .dsh_qq_input_bad,.dsh_qq_input_bad:focus{border-color:var(--dsw-alias-state-error-primary)}
-.dsh_qq_inline{display:flex;align-items:center;gap:8px;min-height:32px;min-width:0}
-.dsh_qq_inline_wrap{flex-wrap:wrap}
-.dsh_qq_inline_text{font-size:var(--dsw-font-xs-13,13px);color:var(--dsw-alias-label-primary)}
-.dsh_qq_check{width:16px;height:16px;margin:0;accent-color:var(--dsw-alias-brand-primary);flex:none}
+.dsh_qq_input_bare{flex:1;width:auto;min-width:0;height:100%;border:0;border-radius:0;background:transparent}
+.dsh_qq_select{color-scheme:light;cursor:pointer}
+.dsh_qq_select option{background-color:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}
+:is(body,html)[data-ds-dark-theme] .dsh_qq_select{color-scheme:dark}
+.dsh_qq_select:disabled{color:var(--dsw-alias-label-secondary);cursor:default}
+.dsh_qq_field{display:flex;align-items:center;width:100%;height:32px;min-width:0;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-base);transition:border-color .12s}
+.dsh_qq_field:focus-within{border-color:var(--dsw-alias-brand-primary)}
+.dsh_qq_field_bad,.dsh_qq_field_bad:focus-within{border-color:var(--dsw-alias-state-error-primary)}
+.dsh_qq_field_btn{flex:none;align-self:stretch;padding:0 8px;border:0;border-radius:0 5px 5px 0;background:transparent;color:var(--dsw-alias-brand-primary);font-family:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.dsh_qq_field_btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+.dsh_qq_field_btn:disabled{color:var(--dsw-alias-label-secondary);opacity:.55;cursor:default}
+.dsh_qq_field_btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
+.dsh_qq_mono{font-family:var(--dsw-font-mono,monospace)}
+.dsh_qq_unit{flex:none;padding:0 8px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
+.dsh_qq_error{font-size:12px;line-height:1.5;color:var(--dsw-alias-state-error-primary)}
 .dsh_qq_switch{position:relative;width:36px;height:20px;padding:0;border:0;border-radius:999px;background:var(--dsw-alias-border-l2);cursor:pointer;flex:none;transition:background .15s}
 .dsh_qq_switch[aria-checked="true"]{background:var(--dsw-alias-brand-primary)}
 .dsh_qq_switch:disabled{opacity:.5;cursor:not-allowed}
 .dsh_qq_switch:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dsh_qq_switch_thumb{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-switch-thumb,#fff);transition:transform .15s}
 .dsh_qq_switch[aria-checked="true"] .dsh_qq_switch_thumb{transform:translateX(16px)}
-.dsh_qq_num{max-width:200px}
-.dsh_qq_theme_row{display:flex;gap:8px}
-.dsh_qq_theme_opt{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:var(--dsw-font-xs-13,13px);cursor:pointer;transition:border-color .12s,color .12s}
+.dsh_qq_theme_row{display:flex;justify-content:flex-end;gap:8px;width:100%}
+.dsh_qq_theme_opt{flex:none;min-width:88px;display:flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 16px;border-radius:6px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;cursor:pointer;transition:border-color .12s,color .12s}
 .dsh_qq_theme_opt:hover{border-color:var(--dsw-alias-label-secondary)}
-.dsh_qq_theme_opt[aria-checked="true"]{border-color:var(--dsw-alias-brand-primary);box-shadow:inset 0 0 0 1px var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}
+.dsh_qq_theme_opt[aria-checked="true"]{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}
 .dsh_qq_theme_opt:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
-.dsh_qq_theme_icon{width:16px;height:16px;flex:none;display:block}
-.dsh_qq_banner{padding:8px 16px;border-radius:6px;font-size:var(--dsw-font-xs-13,13px);line-height:1.6;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);margin:0 0 8px;white-space:pre-wrap}
+.dsh_qq_icon{width:16px;height:16px;flex:none;display:block}
+.dsh_qq_banner{padding:8px 16px;border-radius:6px;font-size:13px;line-height:1.5;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);margin:0 0 16px;white-space:pre-wrap}
 .dsh_qq_banner_error{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}
 .dsh_qq_banner_success{border-color:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary)}
 .dsh_qq_banner_warn{border-color:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-state-warn-primary)}
-.dsh_qq_footer{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;margin-top:8px;border-top:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-base))}
-.dsh_qq_footer_info{font-size:var(--dsw-font-xxs-12,12px);color:var(--dsw-alias-label-secondary);min-width:0;line-height:1.5}
-.dsh_qq_actions{display:flex;align-items:center;gap:8px;flex:none}
-.dsh_qq_btn{height:32px;padding:0 16px;border-radius:6px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:var(--dsw-font-xs-13,13px);cursor:pointer;white-space:nowrap}
+.dsh_qq_list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.dsh_qq_cards{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.dsh_qq_card{display:inline-flex;align-items:center;min-width:0;max-width:100%;height:24px;padding:0 0 0 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-base)}
+.dsh_qq_card_text{min-width:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.5;color:var(--dsw-alias-label-primary)}
+.dsh_qq_card_remove{flex:none;align-self:stretch;width:24px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:0 5px 5px 0;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:color .12s,background .12s}
+.dsh_qq_card_remove .dsh_qq_icon{width:12px;height:12px}
+.dsh_qq_card_remove:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}
+.dsh_qq_card_remove:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
+.dsh_qq_footer{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:16px 0;margin-top:8px;border-top:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-base))}
+.dsh_qq_footer_info{margin-right:auto;font-size:12px;color:var(--dsw-alias-label-secondary);min-width:0;line-height:1.5}
+.dsh_qq_actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none}
+.dsh_qq_actions_wide{width:100%}
+.dsh_qq_btn{height:32px;padding:0 16px;border-radius:6px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
 .dsh_qq_btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
 .dsh_qq_btn:disabled{opacity:.5;cursor:default}
 .dsh_qq_btn_primary{background:var(--dsw-alias-brand-primary);border-color:transparent;color:var(--dsw-alias-label-primary-foreground,#fff)}
@@ -58,27 +78,23 @@ window.__ModuleLoader__.load({
 .dsh_qq_btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dsh_qq_overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.32)}
 .dsh_qq_dialog{width:100%;max-width:440px;display:flex;flex-direction:column;gap:16px;padding:24px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-overlay,var(--dsw-alias-bg-layer-1));box-shadow:var(--dsw-shadow-lv3);color:var(--dsw-alias-label-primary)}
-.dsh_qq_dialog_title{margin:0;font-size:var(--dsw-font-s-strong-14,14px);font-weight:600}
-.dsh_qq_dialog_body{margin:0;font-size:var(--dsw-font-xs-13,13px);line-height:1.6;color:var(--dsw-alias-label-secondary);word-break:break-word}
+.dsh_qq_dialog_title{margin:0;font-size:14px;font-weight:600;line-height:1.5}
+.dsh_qq_dialog_body{margin:0;font-size:13px;line-height:1.5;color:var(--dsw-alias-label-secondary);word-break:break-word}
 .dsh_qq_dialog_actions{display:flex;justify-content:flex-end;gap:8px}
 .dsh_qq_loading{display:flex;flex-direction:column;gap:24px;padding:16px 0}
 .dsh_qq_skeleton{height:32px;border-radius:6px;background:var(--dsw-alias-border-l2);opacity:.45}
-.dsh_qq_loading_text{font-size:var(--dsw-font-xs-13,13px);color:var(--dsw-alias-label-secondary)}
-@media(max-width:640px){.dsh_qq_row{grid-template-columns:1fr;gap:8px}.dsh_qq_footer{flex-wrap:wrap}.dsh_qq_actions{width:100%;justify-content:flex-end}}
+@media(max-width:640px){.dsh_qq_row{grid-template-columns:1fr;gap:8px}.dsh_qq_row_label{min-height:0}.dsh_qq_footer{flex-wrap:wrap}.dsh_qq_actions{width:100%;justify-content:flex-end}.dsh_qq_footer_info{width:100%;margin-right:0}.dsh_qq_section_meta{text-align:left}}
 `;
-
-    function split_list(value) {
-      return String(value ?? "").split(/[,，、\n]+/).map(item => item.trim()).filter(Boolean);
-    }
 
     function to_draft(values) {
       const v = values;
       return {
         onebot: { url: v.onebot.url, botUin: v.onebot.botUin },
         access: {
-          owners: (v.access.owners || []).join(", "),
-          groups: (v.access.groups || []).join(", "),
-          triggerNames: (v.access.triggerNames || []).join(", "),
+          master: (v.access.owners || [])[0] || "",
+          whitelist: [...(v.access.owners || [])].slice(1),
+          groups: [...(v.access.groups || [])],
+          triggerNames: [...(v.access.triggerNames || [])],
         },
         quietHours: { ...v.quietHours },
         reply: { ...v.reply },
@@ -86,8 +102,8 @@ window.__ModuleLoader__.load({
         wake: {
           ...v.wake,
           sleep: { ...(v.wake.sleep || {}) },
-          on: (v.wake.on || []).join(", "),
-          log: (v.wake.log || []).join(", "),
+          on: [...(v.wake.on || [])],
+          log: [...(v.wake.log || [])],
         },
         randomWake: { ...v.randomWake },
         persona: v.persona,
@@ -113,7 +129,7 @@ window.__ModuleLoader__.load({
 
     function ThemeIcon({ name }) {
       const common = {
-        className: "dsh_qq_theme_icon",
+        className: "dsh_qq_icon",
         viewBox: "0 0 16 16",
         width: 16,
         height: 16,
@@ -133,58 +149,214 @@ window.__ModuleLoader__.load({
       );
     }
 
+    function CloseIcon() {
+      return h("svg", {
+        className: "dsh_qq_icon",
+        viewBox: "0 0 16 16",
+        width: 16,
+        height: 16,
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.5,
+        strokeLinecap: "round",
+        "aria-hidden": true,
+      }, h("path", { d: "M4 4l8 8M12 4l-8 8" }));
+    }
+
     const RENDER_THEMES = [
       { value: "light", label: "浅色" },
       { value: "dark", label: "深色" },
     ];
 
-    function Row({ label, hint, error, top, children }) {
+    function ms_to_s(value) {
+      if (value === "" || value === null || value === undefined) return "";
+      const number = Number(value);
+      return Number.isFinite(number) ? number / 1000 : "";
+    }
+
+    function s_to_ms(value) {
+      if (value === "" || value === null || value === undefined || String(value).trim() === "") return "";
+      const number = Number(value);
+      return Number.isFinite(number) ? Math.round(number * 1000) : "";
+    }
+
+    function owners_payload(access) {
+      const master = String(access.master || "").trim();
+      const whitelist = (access.whitelist || [])
+        .map(item => String(item).trim())
+        .filter(item => item !== "" && item !== master);
+      return master === "" ? whitelist : [master, ...whitelist];
+    }
+
+    function Row({ label, tag, error, top, end, children }) {
       return h("div", { className: `dsh_qq_row${top ? " dsh_qq_row_top" : ""}` },
         h("div", { className: "dsh_qq_row_label" },
           h("span", { className: "dsh_qq_label" }, label),
-          hint ? h("span", { className: "dsh_qq_hint" }, hint) : null
+          tag ? h("span", { className: "dsh_qq_tag" }, tag) : null
         ),
-        h("div", { style: { minWidth: 0 } },
+        h("div", { className: `dsh_qq_control${end ? " dsh_qq_control_end" : ""}` },
           children,
-          error ? h("div", { className: "dsh_qq_hint", style: { color: "var(--dsw-alias-state-error-primary)", marginTop: "8px" } }, error) : null
+          error ? h("div", { className: "dsh_qq_error", role: "alert" }, error) : null
         )
       );
     }
 
-    function Section({ title, desc, children }) {
+    function Section({ title, meta, children }) {
       return h("section", { className: "dsh_qq_section" },
         h("div", { className: "dsh_qq_section_head" },
           h("h3", { className: "dsh_qq_section_title" }, title),
-          desc ? h("p", { className: "dsh_qq_section_desc" }, desc) : null
+          meta ? h("span", { className: "dsh_qq_section_meta" }, meta) : null
         ),
         children
       );
     }
 
-    function Input({ value, onChange, disabled, bad, type, placeholder, mono, ariaLabel }) {
+    function Input({ value, onChange, disabled, bad, bare, type, placeholder, mono, ariaLabel, min, max, step }) {
       return h("input", {
         type: type || "text",
-        className: `dsh_qq_input${bad ? " dsh_qq_input_bad" : ""}`,
-        style: mono ? { fontFamily: "var(--dsw-font-mono,monospace)" } : undefined,
+        className: `dsh_qq_input${bare ? " dsh_qq_input_bare" : bad ? " dsh_qq_input_bad" : ""}${mono ? " dsh_qq_mono" : ""}`,
         value: value ?? "",
         disabled: !!disabled,
         placeholder: placeholder || "",
         "aria-label": ariaLabel,
         autoComplete: "off",
         spellCheck: false,
+        ...(min !== undefined ? { min } : {}),
+        ...(max !== undefined ? { max } : {}),
+        ...(step !== undefined ? { step } : {}),
         onChange: (event) => onChange(event.target.value),
       });
     }
 
-    function Textarea({ value, onChange, placeholder, ariaLabel }) {
-      return h("textarea", {
-        className: "dsh_qq_textarea",
-        value: value ?? "",
-        placeholder: placeholder || "",
-        "aria-label": ariaLabel,
-        spellCheck: false,
-        onChange: (event) => onChange(event.target.value),
+    function NumberField({ value, onChange, disabled, bad, ariaLabel, unit, min, max, step }) {
+      return h("div", { className: `dsh_qq_field${bad ? " dsh_qq_field_bad" : ""}` },
+        h(Input, { type: "number", value, disabled, bare: true, ariaLabel, min, max, step, onChange }),
+        unit ? h("span", { className: "dsh_qq_unit" }, unit) : null
+      );
+    }
+
+    function SecondsField({ value, onChange, disabled, bad, ariaLabel, minMs, maxMs }) {
+      return h(NumberField, {
+        value: ms_to_s(value),
+        disabled,
+        bad,
+        ariaLabel,
+        unit: "秒",
+        min: minMs / 1000,
+        max: maxMs / 1000,
+        step: "any",
+        onChange: seconds => onChange(s_to_ms(seconds)),
       });
+    }
+
+    function ListField({ value, onChange, placeholder, ariaLabel, mono, error, exclude }) {
+      const [text, set_text] = useState("");
+      const input_ref = useRef(null);
+      const items = Array.isArray(value) ? value : [];
+      const blocked = Array.isArray(exclude) ? exclude : [];
+      const trimmed = text.trim();
+      const can_add = trimmed !== "" && !items.includes(trimmed) && !blocked.includes(trimmed);
+
+      function add(event) {
+        if (event) event.preventDefault();
+        if (!can_add) return;
+        onChange([...items, trimmed]);
+        set_text("");
+        if (input_ref.current) input_ref.current.focus();
+      }
+
+      function remove(index) {
+        onChange(items.filter((_, i) => i !== index));
+      }
+
+      return h("div", { className: "dsh_qq_list" },
+        h("form", { className: `dsh_qq_field dsh_qq_list_form${error ? " dsh_qq_field_bad" : ""}`, onSubmit: add },
+          h("input", {
+            ref: input_ref,
+            type: "text",
+            className: `dsh_qq_input dsh_qq_input_bare${mono ? " dsh_qq_mono" : ""}`,
+            value: text,
+            placeholder: placeholder || "",
+            "aria-label": ariaLabel,
+            autoComplete: "off",
+            spellCheck: false,
+            onChange: (event) => set_text(event.target.value),
+          }),
+          h("button", { type: "submit", className: "dsh_qq_field_btn", disabled: !can_add, "aria-label": `添加${ariaLabel}` }, "添加")
+        ),
+        error ? h("div", { className: "dsh_qq_error", role: "alert" }, error) : null,
+        items.length > 0
+          ? h("ul", { className: "dsh_qq_cards", "aria-label": `${ariaLabel}列表` },
+              items.map((item, index) => h("li", { key: `${index}-${item}`, className: "dsh_qq_card" },
+                h("span", { className: `dsh_qq_card_text${mono ? " dsh_qq_mono" : ""}`, title: item }, item),
+                h("button", {
+                  type: "button",
+                  className: "dsh_qq_card_remove",
+                  "aria-label": `移除 ${item}`,
+                  title: "移除",
+                  onClick: () => remove(index),
+                }, h(CloseIcon))
+              ))
+            )
+          : null
+      );
+    }
+
+    function EventListField({ value, onChange, options, ariaLabel, error }) {
+      const [choice, set_choice] = useState("");
+      const items = Array.isArray(value) ? value : [];
+      const all = Array.isArray(options) ? options : [];
+      const available = all.filter(option => option && option.value && !items.includes(option.value));
+      const selected = available.some(option => option.value === choice) ? choice : (available[0] ? available[0].value : "");
+      const label_of = (item) => {
+        const hit = all.find(option => option.value === item);
+        return hit ? hit.label : item;
+      };
+
+      function add(event) {
+        if (event) event.preventDefault();
+        if (!selected) return;
+        onChange([...items, selected]);
+        set_choice("");
+      }
+
+      function remove(index) {
+        onChange(items.filter((_, i) => i !== index));
+      }
+
+      return h("div", { className: "dsh_qq_list" },
+        h("form", { className: `dsh_qq_field dsh_qq_list_form${error ? " dsh_qq_field_bad" : ""}`, onSubmit: add },
+          h("select", {
+            className: "dsh_qq_input dsh_qq_input_bare dsh_qq_select",
+            value: selected,
+            disabled: available.length === 0,
+            "aria-label": `选择${ariaLabel}`,
+            onChange: (event) => set_choice(event.target.value),
+          }, available.length === 0
+            ? h("option", { value: "" }, all.length === 0 ? "暂无可用事件" : "已全部添加")
+            : available.map(option => h("option", { key: option.value, value: option.value }, option.label))
+          ),
+          h("button", { type: "submit", className: "dsh_qq_field_btn", disabled: !selected, "aria-label": `添加${ariaLabel}` }, "添加")
+        ),
+        error ? h("div", { className: "dsh_qq_error", role: "alert" }, error) : null,
+        items.length > 0
+          ? h("ul", { className: "dsh_qq_cards", "aria-label": `${ariaLabel}列表` },
+              items.map((item, index) => {
+                const label = label_of(item);
+                return h("li", { key: `${index}-${item}`, className: "dsh_qq_card" },
+                  h("span", { className: "dsh_qq_card_text", title: item === label ? label : `${label}（${item}）` }, label),
+                  h("button", {
+                    type: "button",
+                    className: "dsh_qq_card_remove",
+                    "aria-label": `移除 ${label}`,
+                    title: "移除",
+                    onClick: () => remove(index),
+                  }, h(CloseIcon))
+                );
+              })
+            )
+          : null
+      );
     }
 
     function QqConfigSection() {
@@ -247,11 +419,25 @@ window.__ModuleLoader__.load({
         }));
       }
 
+      function patch_master(value) {
+        clear_messages();
+        set_draft(prev => {
+          const trimmed = value.trim();
+          const whitelist = (prev.access.whitelist || []).filter(item => item !== trimmed);
+          return { ...prev, access: { ...prev.access, master: value, whitelist } };
+        });
+      }
+
+      function toggle_token_clear() {
+        clear_messages();
+        set_token("");
+        set_clear_token(prev => !prev);
+      }
+
       if (loading) {
         return h("div", { className: "dsh_qq_root" },
           h("style", null, CSS),
-          h("div", { className: "dsh_qq_loading" },
-            h("span", { className: "dsh_qq_loading_text" }, "正在读取 QQ 配置…"),
+          h("div", { className: "dsh_qq_loading", role: "status", "aria-label": "正在读取配置" },
             h("div", { className: "dsh_qq_skeleton", style: { width: "40%" } }),
             h("div", { className: "dsh_qq_skeleton" }),
             h("div", { className: "dsh_qq_skeleton", style: { width: "72%" } }),
@@ -263,15 +449,22 @@ window.__ModuleLoader__.load({
       if (load_error || !data || !draft) {
         return h("div", { className: "dsh_qq_root" },
           h("style", null, CSS),
-          h("div", { className: "dsh_qq_banner dsh_qq_banner_error" }, `读取配置失败：${load_error || "未知错误"}`),
-          h("div", { className: "dsh_qq_actions" }, h("button", { type: "button", className: "dsh_qq_btn", onClick: load }, "重试"))
+          h("div", { className: "dsh_qq_banner dsh_qq_banner_error", role: "alert" }, `读取配置失败：${load_error || "未知错误"}`),
+          h("div", { className: "dsh_qq_actions dsh_qq_actions_wide" },
+            h("button", { type: "button", className: "dsh_qq_btn", onClick: load }, "重试")
+          )
         );
       }
 
       const original = to_draft(data.values);
+      const event_options = Array.isArray(data.event_options) ? data.event_options : [];
       const dirty = JSON.stringify(draft) !== JSON.stringify(original) || token !== "" || clear_token;
       const bad = (name) => field_error === name;
       const field_hint = (name) => (bad(name) ? error : "");
+      const owner_server_bad = bad("access.owners");
+      const master_invalid = owner_server_bad && (!/^\d{5,12}$/.test(draft.access.master.trim()) || draft.access.master.trim() === "");
+      const master_bad = bad("access.master") || master_invalid;
+      const whitelist_bad = bad("access.whitelist") || (owner_server_bad && !master_invalid);
 
       async function save_now() {
         set_saving(true);
@@ -280,6 +473,11 @@ window.__ModuleLoader__.load({
           const body = {
             ...draft,
             onebot: { ...draft.onebot },
+            access: {
+              owners: owners_payload(draft.access),
+              groups: [...draft.access.groups],
+              triggerNames: [...draft.access.triggerNames],
+            },
           };
           if (clear_token) body.clearToken = true;
           else if (token.trim() !== "") body.onebot.token = token;
@@ -295,16 +493,16 @@ window.__ModuleLoader__.load({
             set_field_error(typeof payload.field === "string" ? payload.field : "");
             return;
           }
-          set_data({ values: payload.values, meta: payload.meta });
+          set_data({ values: payload.values, meta: payload.meta, event_options: Array.isArray(payload.event_options) ? payload.event_options : event_options });
           set_draft(to_draft(payload.values));
           set_token("");
           set_clear_token(false);
           if (payload.changed && payload.changed.reload_required) {
-            set_notice({ kind: "warn", text: "已写入 config.json。连接、表情检索或表情描述配置有变更，需要重启 DSH 后生效。" });
+            set_notice({ kind: "warn", text: "已保存，重启 DSH 后生效" });
           } else if (payload.changed && payload.changed.hot_changed) {
-            set_notice({ kind: "success", text: "已写入 config.json，约 5 秒内热加载生效。" });
+            set_notice({ kind: "success", text: "已保存，约 5 秒内生效" });
           } else {
-            set_notice({ kind: "info", text: "已写入 config.json，配置没有变化。" });
+            set_notice({ kind: "info", text: "已保存" });
           }
         } catch (cause) {
           set_error(`保存失败：${cause && cause.message ? cause.message : "网络错误"}`);
@@ -315,8 +513,26 @@ window.__ModuleLoader__.load({
 
       function request_save() {
         clear_messages();
+        const master = draft.access.master.trim();
+        const whitelist = draft.access.whitelist || [];
+        if (master === "" && whitelist.length > 0) {
+          set_error("填写个人白名单前，请先填写主人 QQ 号");
+          set_field_error("access.master");
+          return;
+        }
+        if (master !== "" && !/^\d{5,12}$/.test(master)) {
+          set_error("主人 QQ 号应为 5–12 位数字");
+          set_field_error("access.master");
+          return;
+        }
+        const bad_whitelist = whitelist.find(item => !/^\d{5,12}$/.test(item));
+        if (bad_whitelist !== undefined) {
+          set_error(`个人白名单中的“${bad_whitelist}”不是有效的 QQ 号（5–12 位数字）`);
+          set_field_error("access.whitelist");
+          return;
+        }
         const before_groups = new Set(data.values.access.groups || []);
-        const added = split_list(draft.access.groups).filter(item => !before_groups.has(item));
+        const added = draft.access.groups.filter(item => !before_groups.has(item));
         if (added.length > 0) {
           set_confirm_groups(added);
           return;
@@ -324,155 +540,119 @@ window.__ModuleLoader__.load({
         save_now();
       }
 
-      const token_status = data.meta.token_source === "config"
-        ? "config.json 中已写入令牌（不显示原值）。"
-        : data.meta.token_source === "snowluma"
-          ? "当前使用 SnowLuma 自动读取的令牌（不显示原值）。"
-          : "未检测到令牌；若 OneBot 端要求鉴权，连接会被拒绝。";
+      const token_placeholder = clear_token
+        ? "保存后清除令牌"
+        : data.meta.token_source === "config"
+          ? "已保存，留空保持不变"
+          : data.meta.token_source === "snowluma"
+            ? "留空使用 SnowLuma 令牌"
+            : "未设置令牌";
 
       return h("div", { className: "dsh_qq_root" },
         h("style", null, CSS),
-        h("p", { className: "dsh_qq_intro" },
-          "这里读写 dsh-qq 的 config.json；令牌不回显。"
-        ),
 
-        error && field_error === "" ? h("div", { className: "dsh_qq_banner dsh_qq_banner_error", role: "alert" }, error) : null,
+        error ? h("div", { className: "dsh_qq_banner dsh_qq_banner_error", role: "alert" }, error) : null,
         notice ? h("div", {
           className: `dsh_qq_banner ${notice.kind === "error" ? "dsh_qq_banner_error" : notice.kind === "success" ? "dsh_qq_banner_success" : notice.kind === "warn" ? "dsh_qq_banner_warn" : ""}`,
           role: "status",
         }, notice.text) : null,
 
-        h(Section, { title: "连接与身份", desc: "修改连接地址、机器人 QQ 号或令牌后需要重启 DSH。" },
-          h(Row, { label: "OneBot 地址", hint: "WebSocket，ws:// 或 wss://", error: field_hint("onebot.url") },
-            h(Input, { value: draft.onebot.url, mono: true, bad: bad("onebot.url"), ariaLabel: "OneBot 地址", onChange: value => patch("onebot", "url", value) })
+        h(Section, { title: "连接与身份", meta: "重启生效" },
+          h(Row, { label: "OneBot 地址", error: field_hint("onebot.url") },
+            h(Input, { value: draft.onebot.url, mono: true, placeholder: "ws://127.0.0.1:3001/", bad: bad("onebot.url"), ariaLabel: "OneBot 地址", onChange: value => patch("onebot", "url", value) })
           ),
-          h(Row, { label: "机器人 QQ 号", hint: "5–12 位数字", error: field_hint("onebot.botUin") },
-            h(Input, { value: draft.onebot.botUin, mono: true, bad: bad("onebot.botUin"), ariaLabel: "机器人 QQ 号", onChange: value => patch("onebot", "botUin", value) })
+          h(Row, { label: "机器人 QQ 号", error: field_hint("onebot.botUin") },
+            h(Input, { value: draft.onebot.botUin, mono: true, placeholder: "5–12 位数字", bad: bad("onebot.botUin"), ariaLabel: "机器人 QQ 号", onChange: value => patch("onebot", "botUin", value) })
           ),
-          h(Row, { label: "OneBot 令牌", hint: token_status, error: field_hint("onebot.token") },
-            h("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } },
+          h(Row, { label: "OneBot 令牌", error: field_hint("onebot.token") },
+            h("div", { className: `dsh_qq_field${bad("onebot.token") ? " dsh_qq_field_bad" : ""}` },
               h(Input, {
                 type: "password",
                 value: token,
                 disabled: clear_token,
-                placeholder: data.meta.token_in_config ? "留空保持不变" : "留空则不写入 token",
+                bare: true,
+                placeholder: token_placeholder,
                 ariaLabel: "OneBot 令牌",
                 onChange: (value) => { clear_messages(); set_token(value); if (value !== "") set_clear_token(false); },
               }),
-              data.meta.token_in_config ? h("label", { className: "dsh_qq_inline" },
-                h("input", {
-                  type: "checkbox",
-                  className: "dsh_qq_check",
-                  checked: clear_token,
-                  onChange: (event) => { clear_messages(); set_clear_token(event.target.checked); if (event.target.checked) set_token(""); },
-                }),
-                h("span", { className: "dsh_qq_hint" }, "清除 config.json 中的令牌（清除后可能回退到 SnowLuma 自动读取）")
-              ) : null
+              data.meta.token_in_config ? h("button", {
+                type: "button",
+                className: "dsh_qq_field_btn",
+                "aria-label": clear_token ? "撤销清除令牌" : "清除已保存的令牌",
+                onClick: toggle_token_clear,
+              }, clear_token ? "撤销" : "清除") : null
             )
           )
         ),
 
-        h(Section, { title: "访问与触发", desc: "名单按 QQ 号填写，用英文逗号或换行分隔。", },
-          h(Row, { label: "主人 QQ 号", hint: "可私聊、可下发主人指令", error: field_hint("access.owners") },
-            h(Textarea, { value: draft.access.owners, placeholder: "例如 123456789", ariaLabel: "主人 QQ 号", onChange: value => patch("access", "owners", value) })
+        h(Section, { title: "访问与触发" },
+          h(Row, { label: "主人 QQ 号", error: master_bad ? error : "" },
+            h(Input, { value: draft.access.master, mono: true, placeholder: "5–12 位数字", bad: master_bad, ariaLabel: "主人 QQ 号", onChange: patch_master })
           ),
-          h(Row, { label: "群白名单", hint: "留空则不响应任何群", error: field_hint("access.groups") },
-            h(Textarea, { value: draft.access.groups, placeholder: "每行一个群号，或逗号分隔", ariaLabel: "群白名单", onChange: value => patch("access", "groups", value) })
+          h(Row, { label: "个人白名单", top: true },
+            h(ListField, {
+              value: draft.access.whitelist,
+              onChange: value => patch("access", "whitelist", value),
+              placeholder: "输入 QQ 号",
+              ariaLabel: "个人白名单",
+              mono: true,
+              exclude: draft.access.master.trim() === "" ? [] : [draft.access.master.trim()],
+              error: whitelist_bad ? error : "",
+            })
           ),
-          h(Row, { label: "触发词", hint: "群聊里只有 @机器人 或匹配触发词才会唤醒；留空则只响应 @", error: field_hint("access.triggerNames") },
-            h(Textarea, { value: draft.access.triggerNames, placeholder: "例如 小助手, 在吗", ariaLabel: "触发词", onChange: value => patch("access", "triggerNames", value) })
+          h(Row, { label: "群白名单", top: true },
+            h(ListField, { value: draft.access.groups, onChange: value => patch("access", "groups", value), placeholder: "输入群号", ariaLabel: "群白名单", mono: true, error: field_hint("access.groups") })
+          ),
+          h(Row, { label: "触发词", top: true },
+            h(ListField, { value: draft.access.triggerNames, onChange: value => patch("access", "triggerNames", value), placeholder: "输入触发词", ariaLabel: "触发词", error: field_hint("access.triggerNames") })
           )
         ),
 
-        h(Section, { title: "免打扰", desc: "时段内不主动唤醒；开始时间晚于结束时间表示跨午夜。", },
-          h(Row, { label: "免打扰开关", error: field_hint("quietHours.enabled") },
-            h("div", { className: "dsh_qq_inline" },
-              h(Switch, { checked: draft.quietHours.enabled, label: "免打扰开关", onChange: value => patch("quietHours", "enabled", value) }),
-              h("span", { className: "dsh_qq_inline_text" }, draft.quietHours.enabled ? "已启用" : "已关闭")
-            )
+        h(Section, { title: "免打扰" },
+          h(Row, { label: "免打扰", error: field_hint("quietHours.enabled"), end: true },
+            h(Switch, { checked: draft.quietHours.enabled, label: "免打扰开关", onChange: value => patch("quietHours", "enabled", value) })
           ),
-          h(Row, { label: "开始时间", hint: "24 小时制 HH:MM", error: field_hint("quietHours.start") },
-            h("div", { className: "dsh_qq_inline" },
-              h(Input, { type: "time", value: draft.quietHours.start, disabled: !draft.quietHours.enabled, bad: bad("quietHours.start"), ariaLabel: "免打扰开始时间", onChange: value => patch("quietHours", "start", value) })
+          draft.quietHours.enabled ? h(Fragment, null,
+            h(Row, { label: "开始时间", error: field_hint("quietHours.start") },
+              h(Input, { type: "time", value: draft.quietHours.start, bad: bad("quietHours.start"), ariaLabel: "免打扰开始时间", onChange: value => patch("quietHours", "start", value) })
+            ),
+            h(Row, { label: "结束时间", error: field_hint("quietHours.end") },
+              h(Input, { type: "time", value: draft.quietHours.end, bad: bad("quietHours.end"), ariaLabel: "免打扰结束时间", onChange: value => patch("quietHours", "end", value) })
             )
+          ) : null,
+          h(Row, { label: "睡前与醒后唤醒", error: field_hint("wake.sleep.enabled"), end: true },
+            h(Switch, { checked: draft.wake.sleep.enabled, label: "睡前与醒后唤醒", onChange: value => patch_sleep("enabled", value) })
           ),
-          h(Row, { label: "结束时间", hint: "24 小时制 HH:MM", error: field_hint("quietHours.end") },
-            h("div", { className: "dsh_qq_inline" },
-              h(Input, { type: "time", value: draft.quietHours.end, disabled: !draft.quietHours.enabled, bad: bad("quietHours.end"), ariaLabel: "免打扰结束时间", onChange: value => patch("quietHours", "end", value) })
+          draft.wake.sleep.enabled ? h(Fragment, null,
+            h(Row, { label: "睡前提前", error: field_hint("wake.sleep.bedBeforeMinutes") },
+              h(NumberField, { value: draft.wake.sleep.bedBeforeMinutes, bad: bad("wake.sleep.bedBeforeMinutes"), ariaLabel: "睡前提前分钟", unit: "分钟", min: 0, max: 240, onChange: value => patch_sleep("bedBeforeMinutes", value) })
+            ),
+            h(Row, { label: "醒后延迟", error: field_hint("wake.sleep.wakeAfterMinutes") },
+              h(NumberField, { value: draft.wake.sleep.wakeAfterMinutes, bad: bad("wake.sleep.wakeAfterMinutes"), ariaLabel: "醒后延迟分钟", unit: "分钟", min: 0, max: 240, onChange: value => patch_sleep("wakeAfterMinutes", value) })
             )
-          ),
-          h(Row, { label: "睡前与醒后唤醒", hint: "按上方免打扰的开始和结束时间触发", error: field_hint("wake.sleep.enabled") },
-            h("div", { className: "dsh_qq_inline" },
-              h(Switch, { checked: draft.wake.sleep.enabled, label: "睡前与醒后唤醒", onChange: value => patch_sleep("enabled", value) }),
-              h("span", { className: "dsh_qq_inline_text" }, draft.wake.sleep.enabled ? "已启用" : "已关闭")
-            )
-          ),
-          h(Row, { label: "睡前提前", hint: "分钟，0–240；在睡眠开始前道晚安", error: field_hint("wake.sleep.bedBeforeMinutes") },
-            h("div", { className: "dsh_qq_inline" },
-              h("div", { className: "dsh_qq_num" },
-                h(Input, { type: "number", value: draft.wake.sleep.bedBeforeMinutes, disabled: !draft.wake.sleep.enabled, bad: bad("wake.sleep.bedBeforeMinutes"), ariaLabel: "睡前提前分钟", onChange: value => patch_sleep("bedBeforeMinutes", value) })
-              ),
-              h("span", { className: "dsh_qq_hint" }, "分钟")
-            )
-          ),
-          h(Row, { label: "醒后延迟", hint: "分钟，0–240；在起床时间后问早", error: field_hint("wake.sleep.wakeAfterMinutes") },
-            h("div", { className: "dsh_qq_inline" },
-              h("div", { className: "dsh_qq_num" },
-                h(Input, { type: "number", value: draft.wake.sleep.wakeAfterMinutes, disabled: !draft.wake.sleep.enabled, bad: bad("wake.sleep.wakeAfterMinutes"), ariaLabel: "醒后延迟分钟", onChange: value => patch_sleep("wakeAfterMinutes", value) })
-              ),
-              h("span", { className: "dsh_qq_hint" }, "分钟")
-            )
-          )
+          ) : null
         ),
 
-        h(Section, { title: "回复与分段", desc: "回复会按字数和气泡数拆成多条 QQ 消息。", },
-          h(Row, { label: "单条字数上限", hint: "100–4000 字", error: field_hint("reply.chunkChars") },
-            h("div", { className: "dsh_qq_inline" },
-              h("div", { className: "dsh_qq_num" }, h(Input, { type: "number", value: draft.reply.chunkChars, bad: bad("reply.chunkChars"), ariaLabel: "单条字数上限", onChange: value => patch("reply", "chunkChars", value) })),
-              h("span", { className: "dsh_qq_hint" }, "字")
-            )
+        h(Section, { title: "回复与分段" },
+          h(Row, { label: "单条字数上限", error: field_hint("reply.chunkChars") },
+            h(NumberField, { value: draft.reply.chunkChars, bad: bad("reply.chunkChars"), ariaLabel: "单条字数上限", unit: "字", min: 100, max: 4000, onChange: value => patch("reply", "chunkChars", value) })
           ),
-          h(Row, { label: "最大气泡数", hint: "1–20 条", error: field_hint("reply.maxBubbles") },
-            h("div", { className: "dsh_qq_inline" },
-              h("div", { className: "dsh_qq_num" }, h(Input, { type: "number", value: draft.reply.maxBubbles, bad: bad("reply.maxBubbles"), ariaLabel: "最大气泡数", onChange: value => patch("reply", "maxBubbles", value) })),
-              h("span", { className: "dsh_qq_hint" }, "条")
-            )
+          h(Row, { label: "最大气泡数", error: field_hint("reply.maxBubbles") },
+            h(NumberField, { value: draft.reply.maxBubbles, bad: bad("reply.maxBubbles"), ariaLabel: "最大气泡数", unit: "条", min: 1, max: 20, onChange: value => patch("reply", "maxBubbles", value) })
           ),
-          h(Row, { label: "Markdown 转纯文本", hint: "开启后去掉 Markdown 标记再分段发送，下面的长回复图片不生效；关闭后保留 Markdown，长回复才会渲染成图片", error: field_hint("reply.plainMarkdown") },
-            h("div", { className: "dsh_qq_inline" },
-              h(Switch, { checked: draft.reply.plainMarkdown, label: "Markdown 转纯文本", onChange: value => patch("reply", "plainMarkdown", value) }),
-              h("span", { className: "dsh_qq_inline_text" }, draft.reply.plainMarkdown ? "已开启" : "已关闭")
-            )
+          h(Row, { label: "Markdown 转纯文本", error: field_hint("reply.plainMarkdown"), end: true },
+            h(Switch, { checked: draft.reply.plainMarkdown, label: "Markdown 转纯文本", onChange: value => patch("reply", "plainMarkdown", value) })
           ),
-          h(Row, { label: "单轮收尾超时", hint: "模型输出长时间中断后强制收尾；0 表示不启用（默认）。设置后单位为毫秒，最大 3600000。", error: field_hint("reply.turnTimeoutMs") },
-            h("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } },
-              h("label", { className: "dsh_qq_inline" },
-                h("input", {
-                  type: "checkbox",
-                  className: "dsh_qq_check",
-                  checked: Number(draft.reply.turnTimeoutMs) > 0,
-                  onChange: (event) => patch("reply", "turnTimeoutMs", event.target.checked ? 600000 : 0),
-                }),
-                h("span", { className: "dsh_qq_inline_text" }, "启用收尾超时")
-              ),
-              Number(draft.reply.turnTimeoutMs) > 0
-                ? h("div", { className: "dsh_qq_inline" },
-                    h("div", { className: "dsh_qq_num" }, h(Input, { type: "number", value: draft.reply.turnTimeoutMs, bad: bad("reply.turnTimeoutMs"), ariaLabel: "单轮收尾超时毫秒", onChange: value => patch("reply", "turnTimeoutMs", value) })),
-                    h("span", { className: "dsh_qq_hint" }, "毫秒")
-                  )
-                : null
-            )
-          )
+          h(Row, { label: "收尾超时", end: true },
+            h(Switch, { checked: Number(draft.reply.turnTimeoutMs) > 0, label: "启用收尾超时", onChange: value => patch("reply", "turnTimeoutMs", value ? 600000 : 0) })
+          ),
+          Number(draft.reply.turnTimeoutMs) > 0 ? h(Row, { label: "超时时间", error: field_hint("reply.turnTimeoutMs") },
+            h(SecondsField, { value: draft.reply.turnTimeoutMs, bad: bad("reply.turnTimeoutMs"), ariaLabel: "单轮收尾超时秒", minMs: 1, maxMs: 3600000, onChange: value => patch("reply", "turnTimeoutMs", value) })
+          ) : null
         ),
 
-        h(Section, { title: "长回复图片", desc: "关闭「Markdown 转纯文本」后，超过最大气泡数的回复会渲染成图片发到 QQ；这里设置开关与图片的主题、排版。保存后约 5 秒内热加载生效。", },
-          h(Row, { label: "Markdown 转纯文本", hint: "开启后去掉 Markdown 标记再分段发送，本区图片设置不生效；关闭后保留 Markdown，长回复才会渲染成图片", error: field_hint("reply.plainMarkdown") },
-            h("div", { className: "dsh_qq_inline" },
-              h(Switch, { checked: draft.reply.plainMarkdown, label: "Markdown 转纯文本", onChange: value => patch("reply", "plainMarkdown", value) }),
-              h("span", { className: "dsh_qq_inline_text" }, draft.reply.plainMarkdown ? "已开启（仅纯文本）" : "已关闭（图片生效）")
-            )
-          ),
-          h(Row, { label: "主题预设", hint: "浅色白底，深色黑底；只换配色，排版一致", error: field_hint("render.theme") },
+        h(Section, { title: "长回复图片", meta: "关闭 Markdown 转纯文本后生效" },
+          h(Row, { label: "主题预设", error: field_hint("render.theme"), end: true },
             h("div", { className: "dsh_qq_theme_row", role: "radiogroup", "aria-label": "主题预设" },
               RENDER_THEMES.map(option => h("button", {
                 key: option.value,
@@ -484,139 +664,130 @@ window.__ModuleLoader__.load({
               }, h(ThemeIcon, { name: option.value }), h("span", null, option.label)))
             )
           ),
-          h(Row, { label: "图片宽度", hint: "480–2400 像素，默认 820", error: field_hint("render.width") },
-            h("div", { className: "dsh_qq_inline" },
-              h("div", { className: "dsh_qq_num" }, h(Input, { type: "number", value: draft.render.width, bad: bad("render.width"), ariaLabel: "图片宽度像素", onChange: value => patch("render", "width", value) })),
-              h("span", { className: "dsh_qq_hint" }, "px")
-            )
+          h(Row, { label: "图片宽度", error: field_hint("render.width") },
+            h(NumberField, { value: draft.render.width, bad: bad("render.width"), ariaLabel: "图片宽度像素", unit: "px", min: 480, max: 2400, onChange: value => patch("render", "width", value) })
           ),
-          h(Row, { label: "分页", hint: "开启：每张不超过最大高度，按标题整节分页；关闭：整篇渲染成一张长图（QQ 可能压成缩略图）", error: field_hint("render.paginate") },
-            h(Switch, { checked: draft.render.paginate !== false, label: "按标题分页", onChange: value => patch("render", "paginate", value) })
+          h(Row, { label: "分页", error: field_hint("render.paginate"), end: true },
+            h(Switch, { checked: draft.render.paginate !== false, label: "分页", onChange: value => patch("render", "paginate", value) })
           ),
-          h(Row, { label: "每张最大高度", hint: "400–3000 像素，默认 1100；仅分页开启时生效", error: field_hint("render.maxPageHeight") },
-            h("div", { className: "dsh_qq_inline" },
-              h("div", { className: "dsh_qq_num" }, h(Input, { type: "number", value: draft.render.maxPageHeight, bad: bad("render.maxPageHeight"), ariaLabel: "每张最大高度像素", onChange: value => patch("render", "maxPageHeight", value) })),
-              h("span", { className: "dsh_qq_hint" }, "px")
+          draft.render.paginate !== false ? h(Row, { label: "分页方式", error: field_hint("render.paginateMode") },
+            h("select", {
+              className: "dsh_qq_input dsh_qq_input_bare dsh_qq_select",
+              value: draft.render.paginateMode === "pack_siblings" ? "pack_siblings" : "strict",
+              "aria-label": "分页方式",
+              onChange: event => patch("render", "paginateMode", event.target.value),
+            },
+              h("option", { value: "strict" }, "严格原子"),
+              h("option", { value: "pack_siblings" }, "紧凑拼页")
             )
-          ),
-          h(Row, { label: "正文字号", hint: "16–40 像素，默认 24；中文笔画小容易糊，建议不低于 24", error: field_hint("render.fontSize") },
-            h("div", { className: "dsh_qq_inline" },
-              h("div", { className: "dsh_qq_num" }, h(Input, { type: "number", value: draft.render.fontSize, bad: bad("render.fontSize"), ariaLabel: "正文字号像素", onChange: value => patch("render", "fontSize", value) })),
-              h("span", { className: "dsh_qq_hint" }, "px")
-            )
+          ) : null,
+          draft.render.paginate !== false ? h(Row, { label: "每张最大高度", error: field_hint("render.maxPageHeight") },
+            h(NumberField, { value: draft.render.maxPageHeight, bad: bad("render.maxPageHeight"), ariaLabel: "每张最大高度像素", unit: "px", min: 400, max: 3000, onChange: value => patch("render", "maxPageHeight", value) })
+          ) : null,
+          h(Row, { label: "正文字号", error: field_hint("render.fontSize") },
+            h(NumberField, { value: draft.render.fontSize, bad: bad("render.fontSize"), ariaLabel: "正文字号像素", unit: "px", min: 16, max: 40, onChange: value => patch("render", "fontSize", value) })
           )
         ),
 
-        h(Section, { title: "唤醒与事件", desc: "私聊消息会先积攒再统一处理；群里 @ 或命中触发词后进入醒着窗口，窗口内持续接收消息。", },
-          h(Row, { label: "群聊醒着窗口", hint: "@/触发词后保持醒着的时长，单位毫秒", error: field_hint("wake.groupAwakeMs") },
-            h(Input, { type: "number", value: draft.wake.groupAwakeMs, bad: bad("wake.groupAwakeMs"), ariaLabel: "群聊醒着窗口毫秒", onChange: value => patch("wake", "groupAwakeMs", value) })
+        h(Section, { title: "唤醒与事件" },
+          h(Row, { label: "群聊醒着窗口", error: field_hint("wake.groupAwakeMs") },
+            h(SecondsField, { value: draft.wake.groupAwakeMs, bad: bad("wake.groupAwakeMs"), ariaLabel: "群聊醒着窗口秒", minMs: 0, maxMs: 86400000, onChange: value => patch("wake", "groupAwakeMs", value) })
           ),
-          h(Row, { label: "群聊打包节拍", hint: "醒着窗口内多久汇总处理一批，单位毫秒", error: field_hint("wake.groupTriggerMs") },
-            h(Input, { type: "number", value: draft.wake.groupTriggerMs, bad: bad("wake.groupTriggerMs"), ariaLabel: "群聊打包节拍毫秒", onChange: value => patch("wake", "groupTriggerMs", value) })
+          h(Row, { label: "群聊打包节拍", error: field_hint("wake.groupTriggerMs") },
+            h(SecondsField, { value: draft.wake.groupTriggerMs, bad: bad("wake.groupTriggerMs"), ariaLabel: "群聊打包节拍秒", minMs: 1000, maxMs: 3600000, onChange: value => patch("wake", "groupTriggerMs", value) })
           ),
-          h(Row, { label: "私聊积攒时间", hint: "连续私聊消息合并前等待的间隔，单位毫秒", error: field_hint("wake.privateGapMs") },
-            h(Input, { type: "number", value: draft.wake.privateGapMs, bad: bad("wake.privateGapMs"), ariaLabel: "私聊积攒时间毫秒", onChange: value => patch("wake", "privateGapMs", value) })
+          h(Row, { label: "私聊积攒时间", error: field_hint("wake.privateGapMs") },
+            h(SecondsField, { value: draft.wake.privateGapMs, bad: bad("wake.privateGapMs"), ariaLabel: "私聊积攒时间秒", minMs: 1000, maxMs: 3600000, onChange: value => patch("wake", "privateGapMs", value) })
           ),
-          h(Row, { label: "输入状态顺延", hint: "对方正在输入/讲话时积攒计时往后推；超过这个时长没有新状态就当作停止输入并重新计时，单位毫秒", error: field_hint("wake.inputStatusTtlMs") },
-            h(Input, { type: "number", value: draft.wake.inputStatusTtlMs, bad: bad("wake.inputStatusTtlMs"), ariaLabel: "输入状态顺延毫秒", onChange: value => patch("wake", "inputStatusTtlMs", value) })
+          h(Row, { label: "输入状态顺延", error: field_hint("wake.inputStatusTtlMs") },
+            h(SecondsField, { value: draft.wake.inputStatusTtlMs, bad: bad("wake.inputStatusTtlMs"), ariaLabel: "输入状态顺延秒", minMs: 1000, maxMs: 600000, onChange: value => patch("wake", "inputStatusTtlMs", value) })
           ),
-          h(Row, { label: "表情提示阈值", hint: "同一会话连续多少条未发图后提示模型考虑发图；0 关闭", error: field_hint("wake.stickerHintAfter") },
-            h(Input, { type: "number", value: draft.wake.stickerHintAfter, bad: bad("wake.stickerHintAfter"), ariaLabel: "表情提示阈值", onChange: value => patch("wake", "stickerHintAfter", value) })
+          h(Row, { label: "表情提示阈值", error: field_hint("wake.stickerHintAfter") },
+            h(NumberField, { value: draft.wake.stickerHintAfter, bad: bad("wake.stickerHintAfter"), ariaLabel: "表情提示阈值", unit: "条", min: 0, max: 100, onChange: value => patch("wake", "stickerHintAfter", value) })
           ),
-          h(Row, { label: "事件冷却时间", hint: "同一会话两次唤醒的最短间隔，单位毫秒", error: field_hint("wake.cooldownMs") },
-            h(Input, { type: "number", value: draft.wake.cooldownMs, bad: bad("wake.cooldownMs"), ariaLabel: "事件冷却时间毫秒", onChange: value => patch("wake", "cooldownMs", value) })
+          h(Row, { label: "事件冷却时间", error: field_hint("wake.cooldownMs") },
+            h(SecondsField, { value: draft.wake.cooldownMs, bad: bad("wake.cooldownMs"), ariaLabel: "事件冷却时间秒", minMs: 0, maxMs: 3600000, onChange: value => patch("wake", "cooldownMs", value) })
           ),
-          h(Row, { label: "日志去重时间", hint: "重复事件在该时长内只记一次，单位毫秒", error: field_hint("wake.logDedupeMs") },
-            h(Input, { type: "number", value: draft.wake.logDedupeMs, bad: bad("wake.logDedupeMs"), ariaLabel: "日志去重时间毫秒", onChange: value => patch("wake", "logDedupeMs", value) })
+          h(Row, { label: "日志去重时间", error: field_hint("wake.logDedupeMs") },
+            h(SecondsField, { value: draft.wake.logDedupeMs, bad: bad("wake.logDedupeMs"), ariaLabel: "日志去重时间秒", minMs: 0, maxMs: 3600000, onChange: value => patch("wake", "logDedupeMs", value) })
           ),
-          h(Row, { label: "唤醒事件", hint: "英文逗号分隔，例如 message/private, message/group", error: field_hint("wake.on"), top: true },
-            h(Textarea, { value: draft.wake.on, placeholder: "message/private, message/group", ariaLabel: "唤醒事件", onChange: value => patch("wake", "on", value) })
+          h(Row, { label: "唤醒事件", top: true },
+            h(EventListField, { value: draft.wake.on, onChange: value => patch("wake", "on", value), options: event_options, ariaLabel: "唤醒事件", error: field_hint("wake.on") })
           ),
-          h(Row, { label: "记录事件", hint: "写入日志的事件键，英文逗号分隔", error: field_hint("wake.log"), top: true },
-            h(Textarea, { value: draft.wake.log, placeholder: "例如 message/private, message/group", ariaLabel: "记录事件", onChange: value => patch("wake", "log", value) })
+          h(Row, { label: "记录事件", top: true },
+            h(EventListField, { value: draft.wake.log, onChange: value => patch("wake", "log", value), options: event_options, ariaLabel: "记录事件", error: field_hint("wake.log") })
           )
         ),
 
-        h(Section, { title: "随机唤醒", desc: "按概率窗口随机找会话发起对话；这里的时间单位是分钟。", },
-          h(Row, { label: "随机唤醒开关", error: field_hint("randomWake.enabled") },
-            h("div", { className: "dsh_qq_inline" },
-              h(Switch, { checked: draft.randomWake.enabled, label: "随机唤醒开关", onChange: value => patch("randomWake", "enabled", value) }),
-              h("span", { className: "dsh_qq_inline_text" }, draft.randomWake.enabled ? "已启用" : "已关闭")
+        h(Section, { title: "随机唤醒" },
+          h(Row, { label: "随机唤醒", error: field_hint("randomWake.enabled"), end: true },
+            h(Switch, { checked: draft.randomWake.enabled, label: "随机唤醒开关", onChange: value => patch("randomWake", "enabled", value) })
+          ),
+          draft.randomWake.enabled ? h(Fragment, null,
+            h(Row, { label: "私聊随机唤醒", error: field_hint("randomWake.private"), end: true },
+              h(Switch, { checked: draft.randomWake.private, label: "私聊随机唤醒", onChange: value => patch("randomWake", "private", value) })
+            ),
+            h(Row, { label: "群聊随机唤醒", error: field_hint("randomWake.group"), end: true },
+              h(Switch, { checked: draft.randomWake.group, label: "群聊随机唤醒", onChange: value => patch("randomWake", "group", value) })
+            ),
+            h(Row, { label: "平均间隔", error: field_hint("randomWake.meanMinutes") },
+              h(NumberField, { value: draft.randomWake.meanMinutes, bad: bad("randomWake.meanMinutes"), ariaLabel: "随机唤醒平均间隔分钟", unit: "分钟", min: 1, max: 10080, onChange: value => patch("randomWake", "meanMinutes", value) })
+            ),
+            h(Row, { label: "最短间隔", error: field_hint("randomWake.minMinutes") },
+              h(NumberField, { value: draft.randomWake.minMinutes, bad: bad("randomWake.minMinutes"), ariaLabel: "随机唤醒最短间隔分钟", unit: "分钟", min: 0, max: 10080, onChange: value => patch("randomWake", "minMinutes", value) })
+            ),
+            h(Row, { label: "最长间隔", error: field_hint("randomWake.maxMinutes") },
+              h(NumberField, { value: draft.randomWake.maxMinutes, bad: bad("randomWake.maxMinutes"), ariaLabel: "随机唤醒最长间隔分钟", unit: "分钟", min: 1, max: 10080, onChange: value => patch("randomWake", "maxMinutes", value) })
+            ),
+            h(Row, { label: "每日上限", error: field_hint("randomWake.dailyMax") },
+              h(NumberField, { value: draft.randomWake.dailyMax, bad: bad("randomWake.dailyMax"), ariaLabel: "随机唤醒每日上限", unit: "次", min: 0, max: 100, onChange: value => patch("randomWake", "dailyMax", value) })
+            ),
+            h(Row, { label: "检查间隔", error: field_hint("randomWake.tickSeconds") },
+              h(NumberField, { value: draft.randomWake.tickSeconds, bad: bad("randomWake.tickSeconds"), ariaLabel: "随机唤醒检查间隔秒", unit: "秒", min: 5, max: 3600, onChange: value => patch("randomWake", "tickSeconds", value) })
             )
-          ),
-          h(Row, { label: "私聊随机唤醒", error: field_hint("randomWake.private") },
-            h("div", { className: "dsh_qq_inline" },
-              h(Switch, { checked: draft.randomWake.private, disabled: !draft.randomWake.enabled, label: "私聊随机唤醒", onChange: value => patch("randomWake", "private", value) }),
-              h("span", { className: "dsh_qq_inline_text" }, draft.randomWake.private ? "允许" : "不允许")
-            )
-          ),
-          h(Row, { label: "群聊随机唤醒", error: field_hint("randomWake.group") },
-            h("div", { className: "dsh_qq_inline" },
-              h(Switch, { checked: draft.randomWake.group, disabled: !draft.randomWake.enabled, label: "群聊随机唤醒", onChange: value => patch("randomWake", "group", value) }),
-              h("span", { className: "dsh_qq_inline_text" }, draft.randomWake.group ? "允许" : "不允许")
-            )
-          ),
-          h(Row, { label: "平均间隔", hint: "分钟，1–10080，需在最短与最长之间", error: field_hint("randomWake.meanMinutes") },
-            h(Input, { type: "number", value: draft.randomWake.meanMinutes, disabled: !draft.randomWake.enabled, bad: bad("randomWake.meanMinutes"), ariaLabel: "随机唤醒平均间隔分钟", onChange: value => patch("randomWake", "meanMinutes", value) })
-          ),
-          h(Row, { label: "最短间隔", hint: "分钟，0–10080", error: field_hint("randomWake.minMinutes") },
-            h(Input, { type: "number", value: draft.randomWake.minMinutes, disabled: !draft.randomWake.enabled, bad: bad("randomWake.minMinutes"), ariaLabel: "随机唤醒最短间隔分钟", onChange: value => patch("randomWake", "minMinutes", value) })
-          ),
-          h(Row, { label: "最长间隔", hint: "分钟，1–10080", error: field_hint("randomWake.maxMinutes") },
-            h(Input, { type: "number", value: draft.randomWake.maxMinutes, disabled: !draft.randomWake.enabled, bad: bad("randomWake.maxMinutes"), ariaLabel: "随机唤醒最长间隔分钟", onChange: value => patch("randomWake", "maxMinutes", value) })
-          ),
-          h(Row, { label: "每日上限", hint: "每个会话每天最多随机唤醒次数，0 为不主动", error: field_hint("randomWake.dailyMax") },
-            h(Input, { type: "number", value: draft.randomWake.dailyMax, disabled: !draft.randomWake.enabled, bad: bad("randomWake.dailyMax"), ariaLabel: "随机唤醒每日上限", onChange: value => patch("randomWake", "dailyMax", value) })
-          ),
-          h(Row, { label: "检查间隔", hint: "秒，5–3600", error: field_hint("randomWake.tickSeconds") },
-            h(Input, { type: "number", value: draft.randomWake.tickSeconds, disabled: !draft.randomWake.enabled, bad: bad("randomWake.tickSeconds"), ariaLabel: "随机唤醒检查间隔秒", onChange: value => patch("randomWake", "tickSeconds", value) })
-          )
+          ) : null
         ),
 
-        h(Section, { title: "人设、工作区与表情", desc: "路径可以写正斜杠或反斜杠；修改后保存时会统一成正斜杠。", },
-          h(Row, { label: "人设目录", hint: "personasRoot 下的子目录名；留空等同于 default", error: field_hint("persona") },
-            h(Input, { value: draft.persona, mono: true, bad: bad("persona"), ariaLabel: "人设目录", onChange: value => patch_top("persona", value) })
-          ),
-          h(Row, { label: "工作区根目录", error: field_hint("workspaceRoot") },
-            h(Input, { value: draft.workspaceRoot, mono: true, bad: bad("workspaceRoot"), ariaLabel: "工作区根目录", onChange: value => patch_top("workspaceRoot", value) })
+        h(Section, { title: "人设、工作区与表情" },
+          h(Row, { label: "人设目录", error: field_hint("persona") },
+            h(Input, { value: draft.persona, mono: true, placeholder: "default", bad: bad("persona"), ariaLabel: "人设目录", onChange: value => patch_top("persona", value) })
           ),
           h(Row, { label: "人设根目录", error: field_hint("personasRoot") },
             h(Input, { value: draft.personasRoot, mono: true, bad: bad("personasRoot"), ariaLabel: "人设根目录", onChange: value => patch_top("personasRoot", value) })
           ),
-          h(Row, { label: "表情目录", error: field_hint("stickers.dir") },
+          h(Row, { label: "工作区根目录", error: field_hint("workspaceRoot") },
+            h(Input, { value: draft.workspaceRoot, mono: true, bad: bad("workspaceRoot"), ariaLabel: "工作区根目录", onChange: value => patch_top("workspaceRoot", value) })
+          ),
+          h(Row, { label: "表情目录", tag: "需重启", error: field_hint("stickers.dir") },
             h(Input, { value: draft.stickers.dir, mono: true, bad: bad("stickers.dir"), ariaLabel: "表情目录", onChange: value => patch("stickers", "dir", value) })
           ),
-          h(Row, { label: "向量脚本路径", hint: "stickerEmbed.script；留空则不启用向量检索。修改后需要重启 DSH。", error: field_hint("stickerEmbed.script") },
-            h(Input, { value: draft.stickerEmbed.script, mono: true, bad: bad("stickerEmbed.script"), ariaLabel: "向量脚本路径", onChange: value => patch("stickerEmbed", "script", value) })
+          h(Row, { label: "向量脚本路径", tag: "需重启", error: field_hint("stickerEmbed.script") },
+            h(Input, { value: draft.stickerEmbed.script, mono: true, placeholder: "留空则不启用", bad: bad("stickerEmbed.script"), ariaLabel: "向量脚本路径", onChange: value => patch("stickerEmbed", "script", value) })
           ),
-          h(Row, { label: "向量脚本 Node 路径", hint: "stickerEmbed.node；留空使用默认的 node。修改后需要重启 DSH。", error: field_hint("stickerEmbed.node") },
-            h(Input, { value: draft.stickerEmbed.node, mono: true, bad: bad("stickerEmbed.node"), ariaLabel: "向量脚本 Node 路径", onChange: value => patch("stickerEmbed", "node", value) })
+          h(Row, { label: "向量脚本 Node 路径", tag: "需重启", error: field_hint("stickerEmbed.node") },
+            h(Input, { value: draft.stickerEmbed.node, mono: true, placeholder: "留空使用默认 node", bad: bad("stickerEmbed.node"), ariaLabel: "向量脚本 Node 路径", onChange: value => patch("stickerEmbed", "node", value) })
           )
         ),
 
-        h(Section, { title: "表情描述", desc: "用于批量生成表情描述；开启后 dsh-qq 会用此工作目录启动描述脚本。修改后需要重启 DSH。", },
-          h(Row, { label: "表情描述开关", error: field_hint("caption.enabled") },
-            h("div", { className: "dsh_qq_inline" },
-              h(Switch, { checked: draft.caption.enabled, label: "表情描述开关", onChange: value => patch("caption", "enabled", value) }),
-              h("span", { className: "dsh_qq_inline_text" }, draft.caption.enabled ? "已启用" : "已关闭")
+        h(Section, { title: "表情描述", meta: "重启生效" },
+          h(Row, { label: "表情描述", error: field_hint("caption.enabled"), end: true },
+            h(Switch, { checked: draft.caption.enabled, label: "表情描述开关", onChange: value => patch("caption", "enabled", value) })
+          ),
+          draft.caption.enabled ? h(Fragment, null,
+            h(Row, { label: "描述工作目录", error: field_hint("caption.cwd") },
+              h(Input, { value: draft.caption.cwd, mono: true, placeholder: "留空使用默认目录", bad: bad("caption.cwd"), ariaLabel: "表情描述工作目录", onChange: value => patch("caption", "cwd", value) })
+            ),
+            h(Row, { label: "每批描述数量", error: field_hint("caption.batch") },
+              h(NumberField, { value: draft.caption.batch, bad: bad("caption.batch"), ariaLabel: "每批表情描述数量", unit: "张", min: 1, max: 1000, onChange: value => patch("caption", "batch", value) })
+            ),
+            h(Row, { label: "每批间隔", error: field_hint("caption.gapMs") },
+              h(SecondsField, { value: draft.caption.gapMs, bad: bad("caption.gapMs"), ariaLabel: "表情描述每批间隔秒", minMs: 0, maxMs: 600000, onChange: value => patch("caption", "gapMs", value) })
             )
-          ),
-          h(Row, { label: "描述工作目录", hint: "caption.cwd；留空则使用“工作区根目录/caption”", error: field_hint("caption.cwd") },
-            h(Input, { value: draft.caption.cwd, mono: true, placeholder: "留空使用默认目录", bad: bad("caption.cwd"), ariaLabel: "表情描述工作目录", onChange: value => patch("caption", "cwd", value) })
-          ),
-          h(Row, { label: "每批描述数量", hint: "1–1000", error: field_hint("caption.batch") },
-            h(Input, { type: "number", value: draft.caption.batch, bad: bad("caption.batch"), ariaLabel: "每批表情描述数量", onChange: value => patch("caption", "batch", value) })
-          ),
-          h(Row, { label: "每批间隔", hint: "毫秒，0–600000", error: field_hint("caption.gapMs") },
-            h(Input, { type: "number", value: draft.caption.gapMs, bad: bad("caption.gapMs"), ariaLabel: "表情描述每批间隔毫秒", onChange: value => patch("caption", "gapMs", value) })
-          )
+          ) : null
         ),
 
         h("div", { className: "dsh_qq_footer" },
-          h("div", { className: "dsh_qq_footer_info" },
-            dirty ? "有未保存的修改" : "没有未保存的修改",
-            data.meta.updated_at ? ` · 文件更新时间 ${data.meta.updated_at}` : ""
-          ),
+          h("div", { className: "dsh_qq_footer_info", role: "status" }, dirty ? "有未保存的修改" : ""),
           h("div", { className: "dsh_qq_actions" },
             h("button", { type: "button", className: "dsh_qq_btn", disabled: saving, onClick: () => { if (!dirty || window.confirm("放弃未保存的修改并重新读取 config.json？")) load(); } }, "重新读取"),
             h("button", { type: "button", className: "dsh_qq_btn dsh_qq_btn_primary", disabled: !dirty || saving, onClick: request_save }, saving ? "保存中…" : "保存")
@@ -625,8 +796,8 @@ window.__ModuleLoader__.load({
 
         confirm_groups ? h("div", { className: "dsh_qq_overlay", role: "dialog", "aria-modal": "true", "aria-label": "确认新增群白名单" },
           h("div", { className: "dsh_qq_dialog" },
-            h("h3", { className: "dsh_qq_dialog_title" }, "确认新增群白名单"),
-            h("p", { className: "dsh_qq_dialog_body" }, `新增的群：${confirm_groups.join("、")}。保存后这些群里的消息可以触发机器人；请确认群号无误。`),
+            h("h3", { className: "dsh_qq_dialog_title" }, "新增群白名单"),
+            h("p", { className: "dsh_qq_dialog_body" }, `保存后以下群可以触发机器人：${confirm_groups.join("、")}`),
             h("div", { className: "dsh_qq_dialog_actions" },
               h("button", { type: "button", className: "dsh_qq_btn", disabled: saving, onClick: () => set_confirm_groups(null) }, "取消"),
               h("button", { type: "button", className: "dsh_qq_btn dsh_qq_btn_primary", disabled: saving, onClick: () => { set_confirm_groups(null); save_now(); } }, saving ? "保存中…" : "仍然保存")

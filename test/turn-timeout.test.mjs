@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { ChatBridge } from '../lib/chat.mjs'
-import { applyWorkspaceOverrides, loadKnobs } from '../lib/knobs.mjs'
+import { ChatBridge } from '../lib/chat/chat.mjs'
+import { applyWorkspaceOverrides, loadKnobs } from '../lib/config/knobs.mjs'
 
 function tempDir() { return fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-qq-turn-timeout-')) }
 function cleanup(dir) { try { fs.rmSync(dir, { recursive: true, force: true }) } catch { /* ignore */ } }
