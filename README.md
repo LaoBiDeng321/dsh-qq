@@ -1,14 +1,15 @@
 # dsh-qq
 
-[![Version](https://img.shields.io/badge/version-0.1.25-blue?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.1.39-blue?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![OneBot](https://img.shields.io/badge/OneBot-v11-00A8E8?style=flat-square)](https://onebot.dev)
 [![QQ](https://img.shields.io/badge/IM-QQ-12B7F5?style=flat-square&logo=tencentqq&logoColor=white)](https://qq.com)
 [![DSH](https://img.shields.io/badge/DSH-plugin-6B5BFF?style=flat-square)](https://github.com/deepseek-ai)
+[![DSH Market](https://img.shields.io/badge/DSH%20Market-listed-6B5BFF?style=flat-square)](https://awesome-dsh-plugin.com/p/LaoBiDeng321/dsh-qq/)
 [![GitHub](https://img.shields.io/badge/GitHub-LaoBiDeng321%2Fdsh--qq-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/LaoBiDeng321/dsh-qq)
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
 
-`dsh-qq` 是运行在 DeepSeek Harness（DSH）宿主进程内的 QQ 通道插件。它通过 OneBot v11 正向 WebSocket 连接 QQ 机器人账号，把每个私聊或群聊映射到独立的 DSH 原生会话，让宿主里的助手直接在 QQ 中收发消息、读写工作区、处理文件与表情，并参与群聊互动。
+`dsh-qq` 是一个高度自定义、极简主义的 DeepSeek Harness（DSH）QQ 通道插件。它通过 OneBot v11 正向 WebSocket 连接 QQ 机器人账号，把每个私聊或群聊映射到独立的 DSH 原生会话，让宿主里的助手直接在 QQ 中收发消息、读写工作区、处理文件与表情，并参与群聊互动。设置页内置 Napuketto 一键连接：填写机器人 QQ 号并扫码登录即可，不需要单独部署 QQ 运行时；原有 SnowLuma、NapCat 手动 OneBot 连接继续可用。
 
 ## 它做什么
 
@@ -19,13 +20,14 @@
 - **富文本消息**：解析 JSON、XML、Ark、Markdown 卡片、合并转发、戳一戳、撤回等事件。
 - **文件收发**：发送本地文件；捕获入站文件、按文件头识别类型并落到本地收件目录。
 - **表情系统**：QQ 原生表情目录与收发映射；收藏表情的检索、入库、删除和随机发送。
-- **主动行为**：`schedule_wake` 定时唤醒；随机静默唤醒会在空闲后自主醒来，先整理笔记，再挑话题聊天；睡前与醒后按 `quietHours` 的起止时间道晚安和问早。所有主动唤醒提示词（定时、随机、作息、自动交接、调试唤醒）统一在开头带本机时间与场景抬头，格式 `[yyyy:mm:dd,hh:mm:ss][群聊|私聊][QQ号:名称]`，由 `lib/chat/chat_header.mjs` 生成。
+- **主动行为**：`schedule_wake` 定时唤醒；随机静默唤醒会在空闲后自主醒来，先整理笔记，再挑话题聊天；睡前与醒后按 `quietHours` 的起止时间道晚安和问早。所有主动唤醒提示词（定时、随机、作息、自动交接、调试唤醒）统一在开头带本机时间与场景抬头，格式 `[yyyy:mm:dd,hh:mm:ss][群聊|私聊][QQ号｜名称]`，由 `lib/chat/chat_header.mjs` 生成。
 - **会话人格**：按 DSH profile 中的人设与工作区运行，保留每个聊天的上下文和记忆文件。
 
 ## 依赖
 
 - [DeepSeek Harness](https://github.com/deepseek-ai) 桌面版或宿主环境
-- [OneBot v11](https://onebot.dev) 实现（如 SnowLuma、NapCat 等），启用正向 WebSocket，并提供媒体上传能力
+- 内置模式：[Napuketto](https://github.com/NapukettoDev/Napuketto)（首次启动时由插件自动下载，支持 Windows 与 Linux；复用 DSH 自带的 Node 与 pnpm）
+- 手动模式：[OneBot v11](https://onebot.dev) 实现（如 SnowLuma、NapCat 等），启用正向 WebSocket，并提供媒体上传能力
 - [Node.js](https://nodejs.org) >= 20（项目依赖见 [package.json](package.json)）
 
 ## 仓库结构
@@ -46,6 +48,7 @@ dsh-qq/
 │  ├─ chat/                 # 会话桥接、消息规则、缓冲、出站与人设
 │  ├─ qq/                   # OneBot 连接、入站文件、卡片、表情与媒体
 │  ├─ render/               # Markdown 渲染、分页、主题与浏览器 CDP
+│  ├─ runtime/              # 内置 Napuketto 运行时：下载、配置、启停、二维码与日志
 │  └─ wake/                 # 事件分流、定时/随机/睡前唤醒
 ├─ scripts/
 │  └─ build_faces.mjs       # 生成 QQ 表情目录（维护用）
@@ -56,8 +59,11 @@ dsh-qq/
    ├─ faces.test.mjs
    ├─ inbox.test.mjs
    ├─ input-status.test.mjs
+   ├─ napuketto-runtime.test.mjs
+   ├─ onebot.test.mjs
    ├─ random-wake.test.mjs
    ├─ render.test.mjs
+   ├─ runtime-api.test.mjs
    ├─ schedule.test.mjs
    ├─ sleep-wake.test.mjs
    └─ workspace-config.test.mjs
@@ -65,17 +71,23 @@ dsh-qq/
 
 ## 安装
 
-`dsh-qq` 直接从 GitHub 仓库安装，由 DSH 的插件管理器拉取源码并安装依赖。
+`dsh-qq` 已收录进 DSH 插件市场（社区精选列表 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)），可以直接从市场安装，也可以从 GitHub 仓库源码安装。
+
+### 从插件市场安装
+
+在 DSH 中打开 **插件 → 插件市场**（旧版本在 **设置 → 插件市场**），搜索 `dsh-qq`，打开详情点「安装」。市场页面：[LaoBiDeng321/dsh-qq](https://awesome-dsh-plugin.com/p/LaoBiDeng321/dsh-qq/)。
+
+市场会读取仓库里的 `package.json` 与 README 展示版本和说明，并对插件做静态扫描、列出它能做什么（读写本机文件、联网、调用模型、运行命令等）。收录不等于背书，安装前请留意这些标签。
 
 ### 从 GitHub 源安装
+
+`dsh-qq` 也可以直接从 GitHub 仓库安装，由 DSH 的插件管理器拉取源码并安装依赖。
 
 ```bash
 dsh plugin --profile <profile> add github:LaoBiDeng321/dsh-qq
 ```
 
 DSH 桌面版也可以在 **插件 → 添加插件** 中填入仓库地址 `github:LaoBiDeng321/dsh-qq`，安装后在插件页启用。
-
-也可以将仓库提交到 DSH 插件市场的社区收录列表（[awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)），条目指向 GitHub 仓库即可，插件市场会读取仓库中的 `package.json` 与 README。
 
 ### QQ Agent 预设
 
@@ -88,7 +100,9 @@ DSH 桌面版也可以在 **插件 → 添加插件** 中填入仓库地址 `git
 
 ### 更新已安装的插件
 
-DSH profile 通过 pnpm 从 GitHub 安装插件，锁文件 `pnpm-lock.yaml` 记录实际使用的提交；仓库目录里的改动不会自动同步到 profile。
+从插件市场安装的，在 **插件市场 → 已安装** 里找到 `dsh-qq` 点「更新」即可，市场会比较锁定提交与仓库最新提交并一键升级。
+
+用命令行从 GitHub 源安装的，DSH profile 通过 pnpm 拉取仓库，锁文件 `pnpm-lock.yaml` 记录实际使用的提交；仓库目录里的改动不会自动同步到 profile。
 
 更新到默认分支的最新提交：
 
@@ -129,7 +143,7 @@ pnpm update dsh-qq
 
 按下面的顺序处理即可：
 
-1. **配置 OneBot**：编辑插件配置（或创建 `stateDir/config.json`），至少填写 `onebot` 连接信息和 `access.owners`（管理员）/ `access.guests`（访客）/ `access.groups`（群）白名单；否则插件不会响应任何聊天。修改配置文件后会在几秒内自动重载。
+1. **配置 OneBot 与访问名单**：打开 **设置 → QQ 配置 → 连接**，填写机器人 QQ 号后点「下载并启动」，首次会自动下载 Napuketto 并显示扫码二维码；也可以展开「手动配置 OneBot」填写地址、QQ 号和令牌，或直接编辑 `stateDir/config.json`。同时至少填写 `access.owners`（管理员）/ `access.guests`（访客）/ `access.groups`（群）白名单，否则插件不会响应任何聊天。修改配置文件后会在几秒内自动重载。
 2. **状态目录**：默认是 `$DSH_HOME/dsh-qq`（可用 `stateDir` 覆盖），首次启动会自动创建，日志位于 `stateDir/logs/`。
 3. **聊天工作区**：默认是 `$DSH_HOME/qq-hosts/<人设>/<类型>-<QQ号>/`（可用 `workspaceRoot` 覆盖）。第一条消息到来时会自动创建，并写入一份 `AGENTS.md` 说明；不需要自己准备文件夹。`notes.md` 也不用预先创建——让助手记东西时会自己写入，Markdown 或纯文本内容都行。需要单独调某个聊天的行为时，可在工作区根目录放一个 `dsh-qq.json`，见下一节。
 4. **人设目录**：默认是 `$DSH_HOME/personas/<人设>/`（可用 `personasRoot` 覆盖）。首次使用没有这个目录是正常的，插件不会替你生成人设；没有时使用宿主默认人设。要自定义人设时，创建 `personas/<人设>/instruction/behavior.txt` 写人设正文（支持 `{{master}}`、`{{masterName}}`、`{{self}}` 占位符），可选创建 `persona.json` 配置技能；目录名要与 `config.json` 的 `persona` 一致。
@@ -148,7 +162,17 @@ pnpm update dsh-qq
 
 ### 配置 OneBot 连接
 
-安装后，在插件配置中填入 OneBot 正向 WebSocket 地址即可：
+#### 内置 Napuketto 一键连接
+
+设置页「连接」最上方是内置 Napuketto 面板，只需填写机器人 QQ 号：
+
+- 点「下载并启动」后，插件复用 DSH 自带的 Node 与 pnpm，从 npm 官方源安装 `@napuketto/cli@1.0.1`，自动生成单账号、仅监听 `127.0.0.1` 的配置并启动。首次启动会下载 Napuketto，请保持网络可用。
+- 运行时文件位于 `stateDir/napuketto/`：`app/` 是下载的 CLI，`data/` 是 Napuketto 数据与日志，`napuketto.toml` 和 `endpoint.json` 由插件管理。访问令牌由插件随机生成，只保存在本机。
+- 默认从 `3001` 起选择空闲端口；如果 `3001` 已被 SnowLuma 或 NapCat 占用，会自动顺延，避免抢端口。连接成功后 OneBot 地址、QQ 号与令牌会写入插件配置并热重连，无需重启 DSH。
+- 启动后设置页会自动刷新二维码（保存在 `data/<QQ号>/cache/qr/qrcode.png`）和运行日志；登录成功且 OneBot 已连上时状态变为「在线」。点「停止」会结束该 Napuketto 实例；插件卸载或 DSH 退出时也会停掉由本插件托管的实例。
+- Napuketto 当前没有 `send_poke` 动作，戳一戳会收到明确的能力提示，不会落入超时；发送本地文件时插件会把默认媒体目录（状态目录、QQ 工作区、表情、用户目录、临时目录、工作目录，以及 Windows 存在的盘符根）交给 Napuketto。
+
+仍在使用 SnowLuma、NapCat 或远程 OneBot 的，展开「手动配置 OneBot」即可继续填写原有连接信息：
 
 ```yaml
 - insert:
@@ -163,7 +187,7 @@ pnpm update dsh-qq
 
 ### 状态目录
 
-每个部署实例的状态放在 `stateDir` 中，其中包含 `config.json`、收件目录、消息缓冲状态、随机唤醒状态和作息唤醒状态。默认路径是 `$DSH_HOME/dsh-qq`；也可以通过插件配置的 `stateDir` 或环境变量 `DSH_QQ_STATE_DIR` 指定。状态目录已写入 `.gitignore`。
+每个部署实例的状态放在 `stateDir` 中，其中包含 `config.json`、收件目录、消息缓冲状态、随机唤醒状态和作息唤醒状态；使用内置运行时还会有 `napuketto/` 子目录。默认路径是 `$DSH_HOME/dsh-qq`；也可以通过插件配置的 `stateDir` 或环境变量 `DSH_QQ_STATE_DIR` 指定。状态目录已写入 `.gitignore`。
 
 ## 配置
 
@@ -210,7 +234,7 @@ pnpm update dsh-qq
 - `render`：长回复渲染图片的主题与排版。`theme` 是配色预设，`light`（浅色白底）、`dark`（深色黑底）或 `system`（跟随系统，每次截图时按系统深浅色解析为实际浅色或深色）；`width` 是图片宽度像素（`480`–`2400`）；`maxPageHeight` 是每张图最大高度像素（`400`–`3000`），已包含每张成品图四周的主题色留白（每边 `32px`）；`fontSize` 是正文字号像素（`16`–`40`）。`paginate` 是分页开关，默认 `true`；`paginateMode` 是分页方式，默认 `strict`（严格原子，完整子树独占页面），`pack_siblings`（紧凑拼页）允许把同一父节点下完整的兄弟子树和尾页按顺序装箱，减少空白和图片数量。关闭 `paginate` 时整篇渲染成一张长图；这些字段同样可写进工作区 `dsh-qq.json` 只让某个聊天覆盖。也出现在 DSH 插件设置面板的「回复与图片」区（回复格式选为 Markdown 时显示），保存后热加载生效。
 - `randomWake`：随机静默唤醒参数，详见下文。
 - `handover`：自动交接参数。一轮正常回复结束后，若上下文占用超过 `contextPercent`（默认 `70`%），或这一轮里真正发给模型接口的最大请求体字节数超过 `packageMb`（默认 `7` MiB，按 UTF-8 编码后的 body 字节数计算，不是会话文件大小），插件会在本轮结束后唤醒旧窗口最后整理一次 `notes.md` 并调用 `qq_handover` 工具提交交接正文（工具不可用时写工作区 `handover.md`）；随后归档旧窗口，用新的会话 ID 在同一工作区开新窗口，把交接正文与交接期间用户发来的消息作为初始提示词发给它。交接期间的新消息先攒着，等新窗口建立后一起发送。默认上下文阈值取 `70`% 是因为有一部分上下文不参与上下文压缩，需要提前预留余量；默认请求体阈值取 `7` MiB 则比 `8` MiB 的本地硬上限低 `1` MiB，留出缓冲。`enabled` 为 `false` 时关闭。
-- `promptInjection`：所有唤醒提示词统一抬头的组成开关，默认全部开启。`time` 控制时间标记 `[yyyy:mm:dd,hh:mm:ss]`，`chatType` 控制聊天类型 `[群聊]` 或 `[私聊]`，`identity` 控制会话身份 `[QQ号:昵称]` 或 `[群号:群名]`。关闭某一项后对应片段不再注入；三项全关时提示词不带抬头。该项也支持工作区级覆盖，并在设置页「高级 → 唤醒消息附带信息」中配置。
+- `promptInjection`：所有唤醒提示词统一抬头的组成开关，默认全部开启。`time` 控制时间标记 `[yyyy:mm:dd,hh:mm:ss]`，`chatType` 控制聊天类型 `[群聊]` 或 `[私聊]`，`identity` 控制会话身份 `[QQ号｜昵称]` 或 `[群号｜群名]`。关闭某一项后对应片段不再注入；三项全关时提示词不带抬头。该项也支持工作区级覆盖，并在设置页「高级 → 唤醒消息附带信息」中配置。
 - `persona`、`workspaceRoot`、`personasRoot`、`stickers.dir`：按需覆盖默认的人设、工作区和表情目录。
 - `stickerEmbed`：配置 `node` 与 `script` 后启用表情向量检索；使用默认配置时采用关键词检索。
 - `caption`：设置 `enabled: true` 后批量生成表情描述，可配置 `cwd`、`batch`、`gapMs`。
@@ -257,7 +281,7 @@ QQ 普通气泡不渲染 Markdown，而把一大段 `#`、表格、代码块原�
 | `send_image` | 发送图片到当前 QQ 聊天（访客只能发收藏区表情，不能传本机路径或外部 URL） |
 | `send_file` | 发送本地文件到当前 QQ 聊天（仅管理员） |
 | `recall_msg` | 撤回机器人自己刚发出的消息 |
-| `poke` | 戳一戳当前聊天里的人（群聊默认戳最近发言的人，私聊戳对方） |
+| `poke` | 戳一戳当前聊天里的人（群聊默认戳最近发言的人，私聊戳对方；Napuketto 当前不支持 `send_poke`，会返回明确提示） |
 | `sticker_search` | 在收藏表情库中检索表情（管理员、访客） |
 | `sticker_add` | 将图片收入收藏表情库（仅管理员；会读本机文件） |
 | `sticker_remove` | 从表情库删除表情（仅管理员） |
@@ -285,7 +309,7 @@ QQ 普通气泡不渲染 Markdown，而把一大段 `#`、表格、代码块原�
 
 ## DSH 设置页
 
-插件自带「QQ 配置」设置页，直接读写实际使用的 `stateDir/config.json`。页面按「连接与访问 / 回复与图片 / 主动行为 / 人设与上下文 / 表情」分组，唤醒节奏、收尾超时、随机唤醒检查间隔和唤醒消息附带信息收在默认折叠的「高级」里。回复格式用「纯文本 / Markdown」二选一，选 Markdown 后展开长回复图片设置。个人白名单每条是「QQ 号 + 角色（管理员 / 访客）」，添加时同样要填这两个字段：QQ 号 5–12 位数字、默认角色访客，角色选择管理员时在下方显示红字提醒「管理员可让当前 BOT 操作本机，请确认你信任此人。」，同一 QQ 不能重复或同时占两个角色。保存结果通过 DSH 页面顶部居中的 Toast 提示（成功带绿色对勾，需重启的提示带警告图标），不放在表单内容里。令牌输入框不回显原值；保存前会校验并备份为 `config.json.bak`。
+插件自带「QQ 配置」设置页，直接读写实际使用的 `stateDir/config.json`。页面按「连接与访问 / 回复与图片 / 主动行为 / 人设与上下文 / 表情」分组；「连接」里是内置 Napuketto 的 QQ 号输入、启动/停止、状态、二维码与日志，原有 OneBot 地址/QQ 号/令牌收在「手动配置 OneBot」里。唤醒节奏、收尾超时、随机唤醒检查间隔和唤醒消息附带信息收在默认折叠的「高级」里。回复格式用「纯文本 / Markdown」二选一，选 Markdown 后展开长回复图片设置。个人白名单每条是「QQ 号 + 角色（管理员 / 访客）」，添加时同样要填这两个字段：QQ 号 5–12 位数字、默认角色访客，角色选择管理员时在下方显示红字提醒「管理员可让当前 BOT 操作本机，请确认你信任此人。」，同一 QQ 不能重复或同时占两个角色。保存结果通过 DSH 页面顶部居中的 Toast 提示（成功带绿色对勾，需重启的提示带警告图标），不放在表单内容里。令牌输入框不回显原值；保存前会校验并备份为 `config.json.bak`。
 
 界面遵循 [设置页设计规范](docs/design_style.md)：颜色、圆角、字号和间距集中在 `.dsh_qq_root` 的 `--dsh_qq_*` token 中，取值映射自 DSH 设置页与 primitives 的语义变量；每个分组内容放在贴合 DSH 样式的圆角面板里，输入、下拉、按钮、开关和选中态使用同一套控件规格。
 

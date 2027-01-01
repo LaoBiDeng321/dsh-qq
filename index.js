@@ -17,6 +17,7 @@ import { WakeScheduler } from './lib/wake/schedule.mjs'
 import { RandomWakeScheduler, isSilentReply } from './lib/wake/random-wake.mjs'
 import { SleepWakeScheduler } from './lib/wake/sleep-wake.mjs'
 import { register_settings_api } from './lib/config/settings-api.mjs'
+import { NapukettoRuntime } from './lib/runtime/napuketto.mjs'
 import { segmentText, renderMessage, inQuietHours, matchedTrigger, groupWakeDecision, splitLines, chunksOf } from './lib/chat/message_rules.mjs'
 import { createOutbound } from './lib/chat/outbound.mjs'
 import { with_chat_header } from './lib/chat/chat_header.mjs'
@@ -45,11 +46,10 @@ export function apply(ctx, config = {}) {
     const stateDir = String(config.stateDir ?? DEFAULT_STATE_DIR).replace(/\\/g, '/')
     setLogDir(path.join(stateDir, 'logs'))
     log('plugin: 启动', `stateDir=${stateDir}`)
-    register_settings_api(ctx, stateDir)
-
     // 宿主热重载时旧实例的 effect 清理不一定会跑，会留下另一条 3001 长连接抢事件。
     // 用一个进程级句柄先掐掉上一次的 bot，保证任何时刻只有一条连接。
     const SHARED = Symbol.for('dsh-qq.singleton')
+    const RUNTIME_KEY = Symbol.for('dsh-qq.napuketto-runtime')
     const previous = globalThis[SHARED]
     if (previous !== undefined && previous !== null) {
         try {
@@ -58,9 +58,25 @@ export function apply(ctx, config = {}) {
         }
         catch { /* ignore */ }
     }
+    const previous_runtime = globalThis[RUNTIME_KEY]
+    if (previous_runtime !== undefined && previous_runtime !== null) {
+        try { previous_runtime.shutdown_sync?.() }
+        catch { /* ignore */ }
+    }
 
     let knobs = loadKnobs(stateDir)
     const bot = new OneBot({ url: knobs.onebot.url, token: knobs.onebot.token, botUin: knobs.onebot.botUin })
+    const runtime = new NapukettoRuntime({
+        state_dir: stateDir,
+        on_connection: async ({ url, token, botUin }) => {
+            await bot.reconfigure({ url, token, botUin })
+        },
+    })
+    globalThis[RUNTIME_KEY] = runtime
+    register_settings_api(ctx, stateDir, {
+        runtime,
+        get_connected: () => bot.connected === true,
+    })
     const stickerDir = String(knobs.stickers?.dir ?? DEFAULT_STICKER_DIR).replace(/\\/g, '/')
     const stickers = new Stickers({ dir: stickerDir })
     try {
@@ -603,6 +619,10 @@ export function apply(ctx, config = {}) {
         handover.dispose()
         requestSize.dispose()
         bridge.disposeAll()
+        if (globalThis[RUNTIME_KEY] === runtime) {
+            runtime.shutdown_sync()
+            delete globalThis[RUNTIME_KEY]
+        }
         if (globalThis[SHARED] === bot) delete globalThis[SHARED]
         if (globalThis[OUTBOUND_KEY]?.bot === bot) delete globalThis[OUTBOUND_KEY]
     })

@@ -6,6 +6,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
     const { useState, useEffect, useRef, Fragment } = React;
     const API = "/dsh-qq/api/config";
+    const RUNTIME_API = "/dsh-qq/api/runtime";
 
     const CSS = `
 .dsh_qq_root{
@@ -105,6 +106,17 @@ window.__ModuleLoader__.load({
 .dsh_qq_action_row{display:flex;align-items:center;gap:8px;min-width:0}
 .dsh_qq_action_row .dsh_qq_input{flex:1;width:auto;min-width:0}
 .dsh_qq_action_row .dsh_qq_btn{flex:none}
+.dsh_qq_runtime{display:flex;flex-direction:column;gap:8px;min-width:0}
+.dsh_qq_runtime_head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.dsh_qq_runtime_status{display:inline-flex;align-items:center;height:24px;padding:0 8px;border:0.5px solid var(--dsh_qq_color_border_outline);border-radius:var(--dsh_qq_radius_inline);color:var(--dsh_qq_color_text_secondary);font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);white-space:nowrap}
+.dsh_qq_runtime_status[data-state="online"]{border-color:transparent;background:var(--dsh_qq_color_primary_fill);color:var(--dsh_qq_color_on_primary)}
+.dsh_qq_runtime_hint{min-width:0;font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);color:var(--dsh_qq_color_text_secondary);word-break:break-word}
+.dsh_qq_runtime_actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.dsh_qq_runtime_qr{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.dsh_qq_runtime_qr img{display:block;width:176px;height:176px;border:0.5px solid var(--dsh_qq_color_border);border-radius:var(--dsh_qq_radius_control);background:var(--dsh_qq_color_surface)}
+.dsh_qq_runtime_logs{margin:0;padding:8px;max-height:200px;overflow:auto;border:0.5px solid var(--dsh_qq_color_border);border-radius:var(--dsh_qq_radius_inline);background:var(--dsh_qq_color_surface);color:var(--dsh_qq_color_text_secondary);font-family:var(--dsw-font-mono,monospace);font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);white-space:pre-wrap;word-break:break-word}
+.dsh_qq_runtime_manual_open{display:flex;min-width:0}
+.dsh_qq_runtime_manual{display:flex;flex-direction:column;gap:16px;min-width:0;padding-top:8px}
 .dsh_qq_mono{font-family:var(--dsw-font-mono,monospace)}
 .dsh_qq_unit{flex:none;padding:0 var(--dsh_qq_space_1) 0 0;font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);color:var(--dsh_qq_color_text_secondary);white-space:nowrap}
 .dsh_qq_error{font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);color:var(--dsh_qq_color_error)}
@@ -281,6 +293,43 @@ window.__ModuleLoader__.load({
       { value: "dark", label: "深色" },
       { value: "system", label: "跟随系统" },
     ];
+
+    const RUNTIME_STATE_LABELS = {
+      loading: "读取中",
+      unsupported: "不支持",
+      missing_node: "缺少 Node",
+      missing_pnpm: "缺少 pnpm",
+      not_installed: "尚未下载",
+      stopped: "未运行",
+      installing: "正在下载",
+      starting: "正在启动",
+      waiting_scan: "等待扫码",
+      online: "已连接",
+      restarting: "等待重连",
+      stopping: "正在停止",
+      error: "状态异常",
+    };
+
+    function runtime_label(state) {
+      return RUNTIME_STATE_LABELS[state] || "读取中";
+    }
+
+    function runtime_hint(runtime, uin) {
+      if (!runtime) return "正在读取内置运行时状态";
+      const state = runtime.state || "loading";
+      if (state === "unsupported") return "内置运行时目前只支持 Windows 和 Linux";
+      if (state === "missing_node") return "未找到满足要求的 Node";
+      if (state === "missing_pnpm") return "未找到随 DSH 提供的 pnpm";
+      if (state === "not_installed") return "首次启动会自动下载 Napuketto，无需手动安装";
+      if (state === "stopped") return runtime.uin ? `机器人 ${runtime.uin} 未运行` : "输入机器人 QQ 号后点击启动";
+      if (state === "installing") return "正在下载并安装 Napuketto，请稍候";
+      if (state === "starting") return "正在启动 QQ 账号进程";
+      if (state === "waiting_scan") return "使用手机 QQ 扫描二维码登录";
+      if (state === "online") return `机器人 ${runtime.uin || uin || "QQ"} 已连接`;
+      if (state === "restarting") return "账号进程正在重启";
+      if (state === "stopping") return "正在停止后台进程";
+      return runtime.error || "内置运行时状态异常";
+    }
 
     function ms_to_s(value) {
       if (value === "" || value === null || value === undefined) return "";
@@ -628,6 +677,14 @@ window.__ModuleLoader__.load({
       const notice_seq = useRef(0);
       const [confirm_groups, set_confirm_groups] = useState(null);
       const [advanced_open, set_advanced_open] = useState(false);
+      const [runtime, set_runtime] = useState(null);
+      const [runtime_busy, set_runtime_busy] = useState("");
+      const [runtime_error, set_runtime_error] = useState("");
+      const [runtime_poll_error, set_runtime_poll_error] = useState("");
+      const [runtime_logs_open, set_runtime_logs_open] = useState(false);
+      const [qr_failed, set_qr_failed] = useState(false);
+      const [manual_open, set_manual_open] = useState(false);
+      const data_loaded = data !== null;
 
       async function load() {
         set_loading(true);
@@ -643,6 +700,10 @@ window.__ModuleLoader__.load({
           set_draft(to_draft(payload.values));
           set_token("");
           set_clear_token(false);
+          set_runtime(payload.runtime || null);
+          set_runtime_error("");
+          set_runtime_poll_error("");
+          set_qr_failed(false);
         } catch (cause) {
           set_load_error(cause && cause.message ? cause.message : "网络错误");
         } finally {
@@ -651,6 +712,29 @@ window.__ModuleLoader__.load({
       }
 
       useEffect(() => { load(); }, []);
+
+      useEffect(() => {
+        if (!data_loaded) return undefined;
+        let cancelled = false;
+        async function refresh_runtime_status() {
+          try {
+            const response = await fetch(RUNTIME_API, { credentials: "same-origin", cache: "no-store" });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+            if (cancelled) return;
+            set_runtime(payload.runtime || null);
+            set_runtime_poll_error("");
+          } catch (cause) {
+            if (!cancelled) set_runtime_poll_error(`运行时状态刷新失败：${cause && cause.message ? cause.message : "网络错误"}`);
+          }
+        }
+        const timer = setInterval(refresh_runtime_status, 2000);
+        return () => { cancelled = true; clearInterval(timer); };
+      }, [data_loaded]);
+
+      useEffect(() => {
+        set_qr_failed(false);
+      }, [runtime && runtime.qr ? runtime.qr.updated_ms : 0]);
 
       function clear_messages() {
         set_notice(null);
@@ -696,6 +780,67 @@ window.__ModuleLoader__.load({
         set_clear_token(prev => !prev);
       }
 
+      function apply_runtime_payload(payload, sync_onebot) {
+        if (!payload || typeof payload !== "object") return;
+        if (payload.runtime) set_runtime(payload.runtime);
+        set_data(prev => {
+          if (!prev) return prev;
+          const next = { ...prev };
+          if (sync_onebot && payload.values) next.values = payload.values;
+          if (sync_onebot && payload.meta) next.meta = payload.meta;
+          if (Array.isArray(payload.event_options)) next.event_options = payload.event_options;
+          if (payload.plugin) next.plugin = payload.plugin;
+          if (payload.runtime) next.runtime = payload.runtime;
+          return next;
+        });
+        if (sync_onebot && payload.values && payload.values.onebot) {
+          set_draft(prev => prev === null ? prev : ({
+            ...prev,
+            onebot: { ...prev.onebot, url: payload.values.onebot.url, botUin: payload.values.onebot.botUin },
+          }));
+          set_token("");
+          set_clear_token(false);
+        }
+      }
+
+      async function runtime_action(kind) {
+        clear_messages();
+        set_runtime_error("");
+        set_runtime_poll_error("");
+        if (kind === "start") {
+          const uin = String(draft.onebot.botUin || "").trim();
+          if (!/^\d{5,11}$/.test(uin)) {
+            set_runtime_error("请先填写 5–11 位机器人 QQ 号");
+            return;
+          }
+          if (uin === "123456" || uin === "654321") {
+            set_runtime_error("不能使用模板占位 QQ 号");
+            return;
+          }
+        }
+        set_runtime_busy(kind);
+        try {
+          const response = await fetch(`${RUNTIME_API}/${kind}`, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "application/json", "x-requested-with": "dsh-qq" },
+            body: JSON.stringify(kind === "start" ? { botUin: String(draft.onebot.botUin).trim() } : {}),
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            set_runtime_error(payload.error || `操作失败（HTTP ${response.status}）`);
+            if (typeof payload.field === "string" && payload.field !== "") set_field_error(payload.field);
+            return;
+          }
+          apply_runtime_payload(payload, kind === "start");
+          show_notice("success", kind === "start" ? "Napuketto 已启动，等待 QQ 登录" : "Napuketto 已停止");
+        } catch (cause) {
+          set_runtime_error(`操作失败：${cause && cause.message ? cause.message : "网络错误"}`);
+        } finally {
+          set_runtime_busy("");
+        }
+      }
+
       if (loading) {
         return h("div", { className: "dsh_qq_root" },
           h("style", null, CSS),
@@ -730,6 +875,27 @@ window.__ModuleLoader__.load({
       const whitelist_bad = (owner_server_bad && !master_invalid) || guest_server_bad;
       const markdown_mode = draft.reply.plainMarkdown === false;
       const wait_checks_visible = Number(draft.reply.turnTimeoutMs) > 0 || draft.randomWake.enabled;
+      const rt_state = runtime && runtime.state ? runtime.state : "loading";
+      const rt_running = Boolean(runtime && (
+        runtime.supervisor && runtime.supervisor.alive
+        || runtime.account && runtime.account.alive
+        || ["online", "starting", "waiting_scan", "restarting"].includes(rt_state)
+      ));
+      const rt_transition = runtime_busy !== "" || ["installing", "starting", "stopping"].includes(rt_state);
+      const rt_unavailable = !runtime || ["unsupported", "missing_node", "missing_pnpm", "error"].includes(rt_state);
+      const rt_problem = runtime_error
+        || (runtime && runtime.error ? runtime.error : "")
+        || (rt_state === "missing_node" && runtime && runtime.node && runtime.node.error ? runtime.node.error : "")
+        || (rt_state === "missing_pnpm" && runtime && runtime.pnpm && runtime.pnpm.error ? runtime.pnpm.error : "")
+        || runtime_poll_error;
+      const rt_action_label = runtime_busy === "start"
+        ? "启动中…"
+        : rt_state === "not_installed"
+          ? "下载并启动"
+          : rt_state === "installing"
+            ? "正在下载…"
+            : "启动";
+      const rt_show_qr = Boolean(runtime && runtime.qr && runtime.qr.available && rt_state !== "online");
 
       async function save_now() {
         set_saving(true);
@@ -856,32 +1022,88 @@ window.__ModuleLoader__.load({
         }) : null,
 
         h(Section, { title: "连接与访问" },
-          h(Subsection, { title: "连接", meta: "需重启", lead: true },
-            h(Row, { label: "OneBot 地址", error: field_hint("onebot.url") },
-              h(Input, { value: draft.onebot.url, mono: true, placeholder: "ws://127.0.0.1:3001/", bad: bad("onebot.url"), ariaLabel: "OneBot 地址", onChange: value => patch("onebot", "url", value) })
-            ),
+          h(Subsection, { title: "连接", meta: "内置 Napuketto", lead: true },
             h(Row, { label: "机器人 QQ 号", error: field_hint("onebot.botUin") },
-              h(Input, { value: draft.onebot.botUin, mono: true, placeholder: "5–12 位数字", bad: bad("onebot.botUin"), ariaLabel: "机器人 QQ 号", onChange: value => patch("onebot", "botUin", value) })
+              h(Input, { value: draft.onebot.botUin, mono: true, placeholder: "5–11 位数字", bad: bad("onebot.botUin"), ariaLabel: "机器人 QQ 号", onChange: value => patch("onebot", "botUin", value) })
             ),
-            h(Row, { label: "OneBot 令牌", error: field_hint("onebot.token") },
-              h("div", { className: "dsh_qq_action_row" },
-                h(Input, {
-                  type: "password",
-                  value: token,
-                  disabled: clear_token,
-                  bad: bad("onebot.token"),
-                  placeholder: token_placeholder,
-                  ariaLabel: "OneBot 令牌",
-                  onChange: (value) => { clear_messages(); set_token(value); if (value !== "") set_clear_token(false); },
-                }),
-                data.meta.token_in_config ? h("button", {
-                  type: "button",
-                  className: "dsh_qq_btn",
-                  "aria-label": clear_token ? "撤销清除令牌" : "清除已保存的令牌",
-                  onClick: toggle_token_clear,
-                }, clear_token ? "撤销" : "清除") : null
+            h(Row, { label: "Napuketto" },
+              h("div", { className: "dsh_qq_runtime" },
+                h("div", { className: "dsh_qq_runtime_head" },
+                  h("span", { className: "dsh_qq_runtime_status", "data-state": rt_state }, runtime_label(rt_state)),
+                  h("span", { className: "dsh_qq_runtime_hint" }, runtime_hint(runtime, draft.onebot.botUin.trim()))
+                ),
+                h("div", { className: "dsh_qq_runtime_actions" },
+                  rt_running ? h("button", {
+                    type: "button",
+                    className: "dsh_qq_btn",
+                    disabled: rt_transition,
+                    onClick: () => runtime_action("stop"),
+                  }, runtime_busy === "stop" ? "正在停止…" : "停止") : null,
+                  !rt_running ? h("button", {
+                    type: "button",
+                    className: "dsh_qq_btn dsh_qq_btn_primary",
+                    disabled: rt_transition || rt_unavailable,
+                    onClick: () => runtime_action("start"),
+                  }, rt_action_label) : null,
+                  h("button", {
+                    type: "button",
+                    className: "dsh_qq_btn",
+                    "aria-expanded": runtime_logs_open,
+                    onClick: () => set_runtime_logs_open(value => !value),
+                  }, runtime_logs_open ? "收起日志" : "查看日志")
+                ),
+                rt_show_qr ? h("div", { className: "dsh_qq_runtime_qr" },
+                  h("img", {
+                    key: runtime.qr.updated_ms,
+                    src: `${RUNTIME_API}/qr?v=${runtime.qr.updated_ms}`,
+                    alt: "QQ 登录二维码",
+                    onLoad: () => set_qr_failed(false),
+                    onError: () => set_qr_failed(true),
+                  }),
+                  qr_failed
+                    ? h("div", { className: "dsh_qq_error", role: "alert" }, "二维码读取失败，等待下一次刷新")
+                    : h("span", { className: "dsh_qq_runtime_hint" }, "二维码过期后会自动刷新，请使用手机 QQ 扫码")
+                ) : null,
+                rt_problem ? h("div", { className: "dsh_qq_error", role: "alert" }, rt_problem) : null,
+                runtime_logs_open ? h("pre", { className: "dsh_qq_runtime_logs" }, runtime && runtime.logs ? runtime.logs : "暂无日志") : null
               )
-            )
+            ),
+            h("div", { className: "dsh_qq_runtime_manual_open" },
+              h("button", {
+                type: "button",
+                className: "dsh_qq_disclosure",
+                "aria-expanded": manual_open,
+                "aria-controls": "dsh_qq_manual",
+                onClick: () => set_manual_open(value => !value),
+              }, h("span", null, manual_open ? "收起手动连接配置" : "手动配置 OneBot"), h(ChevronIcon))
+            ),
+            manual_open ? h("div", { id: "dsh_qq_manual", className: "dsh_qq_runtime_manual" },
+              h(Row, { label: "OneBot 地址", error: field_hint("onebot.url") },
+                h(Input, { value: draft.onebot.url, mono: true, placeholder: "ws://127.0.0.1:3001/", bad: bad("onebot.url"), ariaLabel: "OneBot 地址", onChange: value => patch("onebot", "url", value) })
+              ),
+              h(Row, { label: "机器人 QQ 号", error: field_hint("onebot.botUin") },
+                h(Input, { value: draft.onebot.botUin, mono: true, placeholder: "5–12 位数字", bad: bad("onebot.botUin"), ariaLabel: "机器人 QQ 号", onChange: value => patch("onebot", "botUin", value) })
+              ),
+              h(Row, { label: "OneBot 令牌", error: field_hint("onebot.token") },
+                h("div", { className: "dsh_qq_action_row" },
+                  h(Input, {
+                    type: "password",
+                    value: token,
+                    disabled: clear_token,
+                    bad: bad("onebot.token"),
+                    placeholder: token_placeholder,
+                    ariaLabel: "OneBot 令牌",
+                    onChange: (value) => { clear_messages(); set_token(value); if (value !== "") set_clear_token(false); },
+                  }),
+                  data.meta.token_in_config ? h("button", {
+                    type: "button",
+                    className: "dsh_qq_btn",
+                    "aria-label": clear_token ? "撤销清除令牌" : "清除已保存的令牌",
+                    onClick: toggle_token_clear,
+                  }, clear_token ? "撤销" : "清除") : null
+                )
+              )
+            ) : null
           ),
           h(Subsection, { title: "身份与访问控制" },
             h(Row, { label: "主人 QQ 号", error: master_bad ? error : "" },
