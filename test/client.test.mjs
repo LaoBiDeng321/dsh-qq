@@ -261,10 +261,31 @@ test('连接设置内置 Napuketto：输入 QQ 号即可启动并显示二维码
   assert.match(client, /title: "连接", meta: "内置 Napuketto", lead: true/)
 })
 
-test('底部保存栏随内容排在末尾，不吸附遮挡设置项', () => {
+test('底部保存栏固定在设置视窗底部，设置内容独立滚动', () => {
   const footer = client.match(/\.dsh_qq_footer\{[^}]*\}/)
   assert.ok(footer, '缺少底部保存栏样式')
   assert.doesNotMatch(footer[0], /position\s*:\s*(sticky|fixed|absolute)/)
   assert.match(footer[0], /display:flex/)
-  assert.match(footer[0], /margin-top:var\(--dsh_qq_space_3\)/)
+  assert.match(footer[0], /padding:var\(--dsh_qq_space_2\) 0/)
+
+  const pinned_root = client.match(/\[data-shortcut-modal="settings"\] \.dsh_qq_root\.dsh_qq_pinned\{[^}]*\}/)
+  assert.ok(pinned_root, '缺少固定的设置根节点样式')
+  assert.match(pinned_root[0], /height:100%/)
+  assert.match(pinned_root[0], /display:flex/)
+  assert.match(pinned_root[0], /flex-direction:column/)
+  assert.match(pinned_root[0], /overflow:hidden/)
+
+  const host_options = client.match(/\[data-shortcut-modal="settings"\] :has\(> \.dsh_qq_root\.dsh_qq_pinned\)\{[^}]*\}/)
+  assert.ok(host_options, '缺少设置内容区去内边距规则')
+  assert.match(host_options[0], /padding-bottom:0 !important/)
+  assert.match(host_options[0], /overflow:hidden !important/)
+
+  const scroll = client.match(/\[data-shortcut-modal="settings"\] \.dsh_qq_root\.dsh_qq_pinned \.dsh_qq_scroll\{[^}]*\}/)
+  assert.ok(scroll, '缺少设置内容滚动区样式')
+  assert.match(scroll[0], /flex:1 1 auto/)
+  assert.match(scroll[0], /min-height:0/)
+  assert.match(scroll[0], /overflow-y:auto/)
+
+  assert.match(client, /className: "dsh_qq_root dsh_qq_pinned"/)
+  assert.match(client, /h\("div", \{ className: "dsh_qq_scroll" \},/)
 })

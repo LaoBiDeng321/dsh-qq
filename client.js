@@ -152,8 +152,13 @@ window.__ModuleLoader__.load({
 .dsh_qq_whitelist_remove{flex:none;width:var(--dsh_qq_control_height);height:var(--dsh_qq_control_height);display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:var(--dsh_qq_radius_inline);background:transparent;color:var(--dsh_qq_color_text_secondary);cursor:pointer;transition:color var(--dsh_qq_transition),background var(--dsh_qq_transition)}
 .dsh_qq_whitelist_remove:hover{color:var(--dsh_qq_color_text);background:var(--dsh_qq_color_hover)}
 .dsh_qq_whitelist_remove:focus-visible{outline:var(--dsh_qq_focus_ring);outline-offset:-2px}
-.dsh_qq_footer{display:flex;align-items:center;justify-content:flex-end;gap:var(--dsh_qq_space_2);margin-top:var(--dsh_qq_space_3);padding:var(--dsh_qq_space_2) 0;border-top:0.5px solid var(--dsh_qq_color_border)}
+.dsh_qq_footer{display:flex;align-items:center;justify-content:flex-end;gap:var(--dsh_qq_space_2);padding:var(--dsh_qq_space_2) 0;border-top:0.5px solid var(--dsh_qq_color_border)}
 .dsh_qq_footer_info{margin-right:auto;font-size:var(--dsh_qq_font_size_xs);line-height:var(--dsh_qq_line_height_xs);color:var(--dsh_qq_color_text_secondary);min-width:0}
+.dsh_qq_scroll{min-width:0}
+[data-shortcut-modal="settings"] .dsh_qq_root.dsh_qq_pinned{height:100%;max-height:100%;margin:0 auto;padding:0;display:flex;flex-direction:column;overflow:hidden}
+[data-shortcut-modal="settings"] :has(> .dsh_qq_root.dsh_qq_pinned){padding-bottom:0 !important;overflow:hidden !important}
+[data-shortcut-modal="settings"] .dsh_qq_root.dsh_qq_pinned .dsh_qq_scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--dsh_qq_space_1) 0 var(--dsh_qq_space_3)}
+[data-shortcut-modal="settings"] .dsh_qq_root.dsh_qq_pinned .dsh_qq_footer{flex:none;margin-top:0}
 .dsh_qq_actions{display:flex;align-items:center;justify-content:flex-end;gap:var(--dsh_qq_space_1);flex:none}
 .dsh_qq_actions_wide{width:100%}
 .dsh_qq_btn{height:var(--dsh_qq_control_height);padding:0 var(--dsh_qq_space_2);border:0.5px solid var(--dsh_qq_color_border_outline);border-radius:var(--dsh_qq_radius_control);background:transparent;color:var(--dsh_qq_color_text);font-family:inherit;font-size:var(--dsh_qq_font_size_sm);font-weight:500;line-height:var(--dsh_qq_line_height_sm);cursor:pointer;white-space:nowrap;transition:background var(--dsh_qq_transition)}
@@ -1008,8 +1013,9 @@ window.__ModuleLoader__.load({
             ? "留空使用 SnowLuma 令牌"
             : "未设置令牌";
 
-      return h("div", { className: "dsh_qq_root" },
+      return h("div", { className: "dsh_qq_root dsh_qq_pinned" },
         h("style", null, CSS),
+        h("div", { className: "dsh_qq_scroll" },
         h(Hero, { plugin: data.plugin || {} }),
 
         error ? h("div", { className: "dsh_qq_banner dsh_qq_banner_error", role: "alert" }, error) : null,
@@ -1374,6 +1380,7 @@ window.__ModuleLoader__.load({
               )
             )
           ) : null
+        )
         ),
 
         h("div", { className: "dsh_qq_footer" },
