@@ -36,7 +36,7 @@ test('read normalizes legacy lists without exposing token', () => {
   assert.equal(config.meta.token_source, 'config')
   assert.equal(config.meta.token_in_config, true)
   assert.equal(JSON.stringify(config).includes('secret-token-value'), false)
-  assert.deepEqual(config.values.wake.sleep, { enabled: true, bedBeforeMinutes: 60, wakeAfterMinutes: 30 })
+  assert.deepEqual(config.values.wake.sleep, { enabled: true, group: true, guests: true, bedBeforeMinutes: 60, wakeAfterMinutes: 30 })
   const expected_inactive = [
     'delays.enabled', 'context.defaultDepth', 'reply.typingDelayMs', 'reply.ackAfterMs', 'reply.idleGraceMs', 'reply.maxChunks',
     'wake.chance', 'wake.awakeMs', 'wake.tickMs', 'wake.defaultGroup',
@@ -66,8 +66,8 @@ test('save repairs lists, applies hot changes, preserves token and inactive keys
   assert.equal(raw.onebot.token, 'secret-token-value')
   assert.equal(raw.access.owners.length, 2)
   // wake.sleep is live config now; inactive legacy keys and unknown keys stay untouched.
-  assert.deepEqual(result.values.wake.sleep, { enabled: false, bedBeforeMinutes: 30, wakeAfterMinutes: 10 })
-  assert.deepEqual(raw.wake.sleep, { enabled: false, bedBeforeMinutes: 30, wakeAfterMinutes: 10 })
+  assert.deepEqual(result.values.wake.sleep, { enabled: false, group: true, guests: true, bedBeforeMinutes: 30, wakeAfterMinutes: 10 })
+  assert.deepEqual(raw.wake.sleep, { enabled: false, group: true, guests: true, bedBeforeMinutes: 30, wakeAfterMinutes: 10 })
   // The dead field submitted via API is ignored; the original raw value is untouched.
   assert.equal(raw.wake.awakeMs, raw_sample.wake.awakeMs)
   assert.equal(raw.wake.chance, 0.25)
@@ -129,8 +129,8 @@ test('partial wake.sleep update keeps other sleep fields and unknown legacy slee
     wake: { sleep: { enabled: true, bedBeforeMinutes: 60, wakeAfterMinutes: 30, legacyNote: 'keep' } },
   })
   const result = save_config(dir, { wake: { sleep: { wakeAfterMinutes: 0 } } }, {})
-  assert.deepEqual(result.values.wake.sleep, { enabled: true, bedBeforeMinutes: 60, wakeAfterMinutes: 0 })
-  assert.deepEqual(read_raw(dir).wake.sleep, { enabled: true, bedBeforeMinutes: 60, wakeAfterMinutes: 0, legacyNote: 'keep' })
+  assert.deepEqual(result.values.wake.sleep, { enabled: true, group: true, guests: true, bedBeforeMinutes: 60, wakeAfterMinutes: 0 })
+  assert.deepEqual(read_raw(dir).wake.sleep, { enabled: true, group: true, guests: true, bedBeforeMinutes: 60, wakeAfterMinutes: 0, legacyNote: 'keep' })
   assert.equal(result.changed.hot_changed, true)
 })
 
@@ -154,7 +154,7 @@ test('defaults work without config and caption.cwd empty clears raw field', () =
   assert.equal(fresh.values.onebot.url, 'ws://127.0.0.1:3001/')
   assert.equal(fresh.values.onebot.botUin, '')
   assert.equal(fresh.values.reply.chunkChars, 1200)
-  assert.deepEqual(fresh.values.wake.sleep, { enabled: true, bedBeforeMinutes: 5, wakeAfterMinutes: 1 })
+  assert.deepEqual(fresh.values.wake.sleep, { enabled: true, group: true, guests: true, bedBeforeMinutes: 5, wakeAfterMinutes: 1 })
 })
 
 test('render settings have defaults, save partially and reject out-of-range values', () => {

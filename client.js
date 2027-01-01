@@ -994,6 +994,12 @@ window.__ModuleLoader__.load({
               ),
               h(Row, { label: "醒后延迟", error: field_hint("wake.sleep.wakeAfterMinutes") },
                 h(NumberField, { value: draft.wake.sleep.wakeAfterMinutes, bad: bad("wake.sleep.wakeAfterMinutes"), ariaLabel: "醒后延迟分钟", unit: "分钟", min: 0, max: 240, onChange: value => patch_sleep("wakeAfterMinutes", value) })
+              ),
+              h(Row, { label: "对群聊生效", error: field_hint("wake.sleep.group"), end: true },
+                h(Switch, { checked: draft.wake.sleep.group !== false, label: "群聊作息唤醒", onChange: value => patch_sleep("group", value) })
+              ),
+              h(Row, { label: "对访客生效", error: field_hint("wake.sleep.guests"), end: true },
+                h(Switch, { checked: draft.wake.sleep.guests !== false, label: "访客作息唤醒", onChange: value => patch_sleep("guests", value) })
               )
             ) : null
           ),

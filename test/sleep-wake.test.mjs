@@ -36,14 +36,15 @@ function flush() {
 }
 
 test('sleep wake config clamps offsets and reads the live fields', () => {
-    assert.deepEqual(sleep_wake_config(make_knobs()), { enabled: true, bed_before_minutes: 5, wake_after_minutes: 1 })
-    assert.deepEqual(sleep_wake_config(make_knobs({ sleep: { enabled: false, bedBeforeMinutes: -4, wakeAfterMinutes: 999 } })), { enabled: false, bed_before_minutes: 0, wake_after_minutes: 240 })
+    assert.deepEqual(sleep_wake_config(make_knobs()), { enabled: true, group: true, guests: true, bed_before_minutes: 5, wake_after_minutes: 1 })
+    assert.deepEqual(sleep_wake_config(make_knobs({ sleep: { enabled: false, bedBeforeMinutes: -4, wakeAfterMinutes: 999 } })), { enabled: false, group: true, guests: true, bed_before_minutes: 0, wake_after_minutes: 240 })
+    assert.deepEqual(sleep_wake_config(make_knobs({ sleep: { group: false, guests: false } })), { enabled: true, group: false, guests: false, bed_before_minutes: 5, wake_after_minutes: 1 })
 })
 
 test('loadKnobs keeps default sleep offsets when config only overrides enabled', () => {
     const dir = temp_dir()
     fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ wake: { sleep: { enabled: false } } }))
-    assert.deepEqual(loadKnobs(dir).wake.sleep, { enabled: false, bedBeforeMinutes: 5, wakeAfterMinutes: 1 })
+    assert.deepEqual(loadKnobs(dir).wake.sleep, { enabled: false, bedBeforeMinutes: 5, wakeAfterMinutes: 1, group: true, guests: true })
 })
 
 test('anchors cover same-day and cross-midnight quiet hours', () => {
@@ -141,20 +142,20 @@ test('scheduler wakes owners once per occurrence and persists dedupe state', asy
     scheduler.start()
     await flush()
     assert.equal(typeof interval_fn, 'function')
-    assert.deepEqual(calls.map(call => `${call.event.kind}:${call.ref.type}:${call.ref.id}`), ['bed:private:10001'])
+    assert.deepEqual(calls.map(call => `${call.event.kind}:${call.ref.type}:${call.ref.id}`), ['bed:private:10001', 'bed:group:900001'])
     assert.match(calls[0].prompt, /作息·睡前/)
     assert.match(calls[0].prompt, /^\[\d{4}:\d{2}:\d{2},\d{2}:\d{2}:\d{2}\]\[私聊\]\[10001/)
 
     scheduler.tick()
     await flush()
-    assert.equal(calls.length, 1)
+    assert.equal(calls.length, 2)
     const saved = JSON.parse(fs.readFileSync(path.join(dir, 'sleep-wakes.json'), 'utf8'))
-    assert.equal(Object.keys(saved.sent).length, 1)
+    assert.equal(Object.keys(saved.sent).length, 2)
 
     now = local_ms(2026, 12, 31, 7, 1, 10)
     scheduler.tick()
     await flush()
-    assert.deepEqual(calls.slice(1).map(call => `${call.event.kind}:${call.ref.type}:${call.ref.id}`), ['wake:private:10001'])
+    assert.deepEqual(calls.slice(2).map(call => `${call.event.kind}:${call.ref.type}:${call.ref.id}`), ['wake:private:10001', 'wake:group:900001'])
     scheduler.dispose()
 
     // 重载后同一次唤醒不会重发。
@@ -186,7 +187,7 @@ test('scheduler wakes owners once per occurrence and persists dedupe state', asy
     })
     next_day.start()
     await flush()
-    assert.equal(next_calls.length, 1)
+    assert.equal(next_calls.length, 2)
     next_day.dispose()
 })
 
@@ -206,8 +207,8 @@ test('scheduler honors per-room disable and sleep.enabled false', async () => {
     })
     scheduler.start()
     await flush()
-    // 群聊按访客处理、不再主动唤醒；私聊被禁用后就没有任何作息唤醒目标。
-    assert.deepEqual(calls, [])
+    // 私聊被禁用；群聊默认仍在作息唤醒范围里，照常睡前唤醒。
+    assert.deepEqual(calls.map(ref => `${ref.type}:${ref.id}`), ['group:900001'])
     scheduler.dispose()
 
     const disabled_calls = []
@@ -252,6 +253,30 @@ test('scheduler skips work while disconnected and when reply is silent', async (
     await flush()
     assert.equal(calls.length, 1)
     scheduler.dispose()
+})
+
+test('group and guest wake targets follow the wake.sleep switches', async () => {
+    const now = local_ms(2026, 12, 31, 1, 55, 10)
+    const run = async knobs => {
+        const calls = []
+        const scheduler = new SleepWakeScheduler({
+            state_dir: temp_dir(),
+            get_knobs: () => knobs,
+            now: () => now,
+            set_interval: () => 1,
+            clear_interval: () => {},
+            log_fn: () => {},
+            wake: async ref => { calls.push(ref); return { sent: true } },
+        })
+        scheduler.start()
+        await flush()
+        scheduler.dispose()
+        return calls.map(ref => `${ref.type}:${ref.id}`)
+    }
+    const full = { owners: ['10001'], guests: ['10002'], groups: ['900001'] }
+    assert.deepEqual(await run(make_knobs({ access: full })), ['private:10001', 'private:10002', 'group:900001'])
+    assert.deepEqual(await run(make_knobs({ sleep: { guests: false }, access: full })), ['private:10001', 'group:900001'])
+    assert.deepEqual(await run(make_knobs({ sleep: { group: false, guests: false }, access: full })), ['private:10001'])
 })
 
 test('in-flight wake suppresses random wake even exactly at wake target', async () => {
