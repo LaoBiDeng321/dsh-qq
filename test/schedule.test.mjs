@@ -98,7 +98,7 @@ test('调度器后台到点唤醒一次，并同步更新持久化文件', async
         timerCallback()
         await new Promise(resolve => setImmediate(resolve))
         assert.equal(calls.length, 1)
-        assert.equal(calls[0].prompt, '[2026:12:29,14:00:00][私聊][10001:测试]\n这条定时消息唤醒了你。\n备注：该喝水了')
+        assert.equal(calls[0].prompt, '[2026:12:29,14:00:00][私聊][10001｜测试]\n这条定时消息唤醒了你。\n备注：该喝水了')
         assert.deepEqual(calls[0].ref, REF)
         assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).tasks.length, 0)
     }
@@ -143,7 +143,7 @@ test('插件重启后任务仍存在，已过点的任务会补唤醒', async ()
         callback()
         await new Promise(resolve => setImmediate(resolve))
         assert.equal(calls.length, 1)
-        assert.equal(calls[0].prompt, '[2026:12:30,12:00:00][私聊][10001:测试]\n这条定时消息唤醒了你。')
+        assert.equal(calls[0].prompt, '[2026:12:30,12:00:00][私聊][10001｜测试]\n这条定时消息唤醒了你。')
         assert.deepEqual(calls[0].ref, REF)
     }
     finally {
