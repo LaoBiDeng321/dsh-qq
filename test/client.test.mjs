@@ -260,3 +260,11 @@ test('连接设置内置 Napuketto：输入 QQ 号即可启动并显示二维码
   assert.match(client, /首次启动会自动下载 Napuketto，无需手动安装/)
   assert.match(client, /title: "连接", meta: "内置 Napuketto", lead: true/)
 })
+
+test('底部保存栏随内容排在末尾，不吸附遮挡设置项', () => {
+  const footer = client.match(/\.dsh_qq_footer\{[^}]*\}/)
+  assert.ok(footer, '缺少底部保存栏样式')
+  assert.doesNotMatch(footer[0], /position\s*:\s*(sticky|fixed|absolute)/)
+  assert.match(footer[0], /display:flex/)
+  assert.match(footer[0], /margin-top:var\(--dsh_qq_space_3\)/)
+})

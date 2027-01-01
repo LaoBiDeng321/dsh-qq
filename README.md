@@ -1,6 +1,6 @@
 # dsh-qq
 
-[![Version](https://img.shields.io/badge/version-0.1.39-blue?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-1.0.0-blue?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![OneBot](https://img.shields.io/badge/OneBot-v11-00A8E8?style=flat-square)](https://onebot.dev)
 [![QQ](https://img.shields.io/badge/IM-QQ-12B7F5?style=flat-square&logo=tencentqq&logoColor=white)](https://qq.com)
