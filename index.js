@@ -459,6 +459,14 @@ export function apply(ctx, config = {}) {
                 const who = post.sender?.card || post.sender?.nickname || String(post.user_id ?? ref.id)
                 const line = formatLine(ref, who, text)
                 if (inQuietHours(localKnobs)) {
+                    // 免打扰期间只攒「醒着时也能唤醒」的消息：私聊每条都算唤醒；
+                    // 群聊须命中 @ 或触发名，其余消息直接丢弃，不进积压，
+                    // 避免起床唤醒把一堆本来不该回应的内容拼进上下文。
+                    const wake_capable = !group || groupWakeDecision(post, selfUin, trigger)
+                    if (!wake_capable) {
+                        log('in: 免打扰时段，未命中唤醒条件，不攒', ref.type, ref.id, line.slice(0, 60))
+                        return
+                    }
                     const queued = quietBacklog.push(ref, { line, imageParts, messageId: post.message_id })
                     log('in: 免打扰时段，已攒起', ref.type, ref.id, `${queued} 条`, line.slice(0, 60))
                     return
